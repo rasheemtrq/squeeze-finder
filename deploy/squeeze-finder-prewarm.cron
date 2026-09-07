@@ -1,0 +1,13 @@
+# /etc/cron.d/squeeze-finder-prewarm  (production copy lives on the VPS)
+#
+# Keep the two scan caches inside their 30-min FRESH window so the Vercel
+# frontend is always served instantly (stale-while-revalidate handles the rest).
+#
+# The URLs must match the EXACT query the frontend sends — the cache key hashes
+# every scan parameter — so keep them in sync with web/src/components/ScanTable.tsx
+# (/api/scan?limit=25&sort_by=composite) and SwingTable.tsx (/api/swing-scan?limit=25).
+SHELL=/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+*/10 * * * * squeeze /usr/bin/curl -fsS -m 300 -o /dev/null "http://127.0.0.1:8100/api/scan?limit=25&sort_by=composite" || logger -t squeeze-prewarm "scan refresh failed"
+5,35 * * * * squeeze /usr/bin/curl -fsS -m 600 -o /dev/null "http://127.0.0.1:8100/api/swing-scan?limit=25" || logger -t squeeze-prewarm "swing refresh failed"

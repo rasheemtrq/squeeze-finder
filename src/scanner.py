@@ -3,6 +3,7 @@ from __future__ import annotations
 import concurrent.futures
 import hashlib
 import json
+import logging
 import threading
 import time
 from datetime import UTC, datetime
@@ -41,13 +42,16 @@ from src.score.composite import collect_flags, composite, is_red_flag
 from src.score.factors import compute_all
 from src.score.pressure import compute as compute_pressure
 
+logger = logging.getLogger("squeeze-finder.scanner")
+
 SCAN_CACHE_FRESH_TTL = 1800   # 30 min — under this age, served as fresh, no refresh
-SCAN_CACHE_MAX_AGE = 86400    # 24 h — serve cached (stale + bg-refresh) up to a day
+SCAN_CACHE_MAX_AGE = 3 * 86400  # 72 h — serve cached (stale + bg-refresh) across a weekend
 UNIVERSE_CACHE_TTL = 2700     # 45 min — stabilize the dynamic universe so the warm
 #                               job and the frontend hash to the SAME scan cache key
 # Stale-while-revalidate: between FRESH_TTL and MAX_AGE, serve cached value
 # instantly AND fire a background refresh. With the warm cron the cache stays
-# fresh during market hours; off-hours it serves stale instantly up to a day.
+# fresh during market hours; off-hours it serves stale instantly up to 3 days
+# (a cold scan is minutes; a stale-but-instant table plus a bg refresh is better).
 
 # In-flight refresh dedupe so simultaneous stale hits don't fire N parallel
 # scans against the same cache key.

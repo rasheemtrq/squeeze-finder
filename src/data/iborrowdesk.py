@@ -25,13 +25,20 @@ Returns:
 
 Cloudflare-gated against vanilla httpx; requires curl_cffi browser
 impersonation.
+
+Availability: the site has been unreachable for extended periods (connection
+dropped before any HTTP response). A retry loop here cost ~3.3 s per ticker
+inside the per-ticker fetch pool, so this fetcher never retries and opens a
+circuit breaker (cached on disk, DOWN_TTL) after a connection-level failure:
+every other ticker in the scan then fails instantly instead of re-probing a
+dead host. Pressure scoring already treats a missing iborrowdesk bundle as
+"no lending signal" and falls back to FINRA short volume.
 """
 from __future__ import annotations
 
 from datetime import datetime, timezone
 
 from curl_cffi import requests as curl_requests
-from tenacity import retry, stop_after_attempt, wait_exponential
 
 from src.data import _cache
 from src.data.prices import DataUnavailable
@@ -39,17 +46,46 @@ from src.data.prices import DataUnavailable
 URL = "https://iborrowdesk.com/api/ticker/{ticker}"
 CACHE_TTL_SECONDS = 900  # 15 min — matches the upstream refresh cadence
 ROLLING_WINDOW_DAYS = 30
+DOWN_KEY = "_circuit_open"  # cache key (not a ticker) marking the host as down
+DOWN_TTL = 900              # 15 min before we probe the host again
+REQUEST_TIMEOUT = 8
 
 
-@retry(stop=stop_after_attempt(3), wait=wait_exponential(min=1, max=8))
-def _get(ticker: str) -> dict:
-    r = curl_requests.get(
-        URL.format(ticker=ticker.upper()),
-        timeout=20,
-        impersonate="chrome124",
+def _open_circuit(reason: str) -> None:
+    _cache.put(
+        "iborrowdesk",
+        DOWN_KEY,
+        {"since": datetime.now(timezone.utc).isoformat(), "reason": reason[:200]},
     )
-    r.raise_for_status()
-    return r.json()
+
+
+def _get(ticker: str) -> dict:
+    """Single attempt, no retries. Opens the circuit on anything that looks
+    host-level (connection error, 5xx, Cloudflare 403/429/503); a 404 is just
+    "ticker not covered" and stays per-ticker."""
+    down = _cache.get("iborrowdesk", DOWN_KEY, DOWN_TTL)
+    if down:
+        raise DataUnavailable(
+            f"iborrowdesk unreachable (circuit open since {down.get('since')}: {down.get('reason')})"
+        )
+    try:
+        r = curl_requests.get(
+            URL.format(ticker=ticker.upper()),
+            timeout=REQUEST_TIMEOUT,
+            impersonate="chrome124",
+        )
+    except Exception as e:
+        _open_circuit(f"{type(e).__name__}: {e}")
+        raise DataUnavailable(f"iborrowdesk connection failed: {e}") from e
+    if r.status_code == 404:
+        raise DataUnavailable(f"iborrowdesk has no data for {ticker}")
+    if r.status_code != 200:
+        _open_circuit(f"HTTP {r.status_code}")
+        raise DataUnavailable(f"iborrowdesk HTTP {r.status_code}")
+    try:
+        return r.json()
+    except Exception as e:
+        raise DataUnavailable(f"iborrowdesk returned non-JSON for {ticker}") from e
 
 
 def _to_date(s: str) -> str:
@@ -66,6 +102,8 @@ def fetch(ticker: str, force_refresh: bool = False) -> dict:
 
     try:
         data = _get(ticker)
+    except DataUnavailable:
+        raise
     except Exception as e:
         raise DataUnavailable(f"iborrowdesk fetch failed for {ticker}: {e}") from e
 

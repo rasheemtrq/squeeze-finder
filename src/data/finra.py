@@ -9,13 +9,10 @@ File format (pipe-delimited):
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta, timezone
-from pathlib import Path
-
-import httpx
-from tenacity import retry, stop_after_attempt, wait_exponential
 
 from src.config import CACHE_DIR, CACHE_TTL
 from src.data import _cache
+from src.data._dailyfile import get_daily_file
 from src.data.prices import DataUnavailable
 
 FINRA_CNMS_URL = "https://cdn.finra.org/equity/regsho/daily/CNMSshvol{date}.txt"
@@ -23,18 +20,17 @@ RAW_DIR = CACHE_DIR / "finra_raw"
 RAW_DIR.mkdir(parents=True, exist_ok=True)
 
 
-@retry(stop=stop_after_attempt(3), wait=wait_exponential(min=1, max=10))
 def _download_day(d: date) -> str | None:
+    """Return the CNMS file for a date, or None when FINRA has no file
+    (weekend/holiday — FINRA answers 403, not 404). Missing days are
+    negative-cached on disk; see src/data/_dailyfile.py."""
     s = d.strftime("%Y%m%d")
-    p = RAW_DIR / f"CNMSshvol{s}.txt"
-    if p.exists() and p.stat().st_size > 1000:
-        return p.read_text()
-    r = httpx.get(FINRA_CNMS_URL.format(date=s), timeout=20)
-    if r.status_code == 404:
-        return None
-    r.raise_for_status()
-    p.write_text(r.text)
-    return r.text
+    return get_daily_file(
+        RAW_DIR / f"CNMSshvol{s}.txt",
+        FINRA_CNMS_URL.format(date=s),
+        min_size=1000,
+        timeout=20,
+    )
 
 
 def _parse_day_for_ticker(text: str, ticker: str) -> dict | None:

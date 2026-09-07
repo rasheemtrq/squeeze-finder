@@ -19,20 +19,17 @@ without straightforward CSV endpoints (NYSE redirects to a UI flow);
 defer that to a future iteration. Most squeeze-relevant small-caps in our
 universe are Nasdaq-listed anyway.
 
-We cache each daily file once on disk (TTL = 1 day), then per-ticker we
-walk backward through the last `WINDOW_DAYS` of files to compute
-`consecutive_days` ending at the most recent file we have.
+We cache each daily file once on disk (and negative-cache days that have no
+file), then per-ticker we walk backward through the last `WINDOW_DAYS` of
+files to compute `consecutive_days` ending at the most recent file we have.
 """
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta, timezone
-from pathlib import Path
-
-import httpx
-from tenacity import retry, stop_after_attempt, wait_exponential
 
 from src.config import CACHE_DIR, CACHE_TTL
 from src.data import _cache
+from src.data._dailyfile import get_daily_file
 from src.data.prices import DataUnavailable
 
 URL = "https://www.nasdaqtrader.com/dynamic/symdir/regsho/nasdaqth{date}.txt"
@@ -42,19 +39,18 @@ RAW_DIR.mkdir(parents=True, exist_ok=True)
 WINDOW_DAYS = 30  # look back at most this many calendar days
 
 
-@retry(stop=stop_after_attempt(3), wait=wait_exponential(min=1, max=8))
 def _download_day(d: date) -> str | None:
-    """Return the file contents for a date, or None on 404 (weekend/holiday)."""
+    """Return the file contents for a date, or None when Nasdaq has no file
+    (weekend/holiday/not yet published — Nasdaq answers 302, not 404). Missing
+    days are negative-cached on disk so they cost one request, not one per
+    ticker; see src/data/_dailyfile.py."""
     s = d.strftime("%Y%m%d")
-    p = RAW_DIR / f"nasdaqth{s}.txt"
-    if p.exists() and p.stat().st_size > 200:
-        return p.read_text()
-    r = httpx.get(URL.format(date=s), timeout=15, headers={"User-Agent": "Mozilla/5.0"})
-    if r.status_code == 404:
-        return None
-    r.raise_for_status()
-    p.write_text(r.text)
-    return r.text
+    return get_daily_file(
+        RAW_DIR / f"nasdaqth{s}.txt",
+        URL.format(date=s),
+        min_size=200,
+        headers={"User-Agent": "Mozilla/5.0"},
+    )
 
 
 def _parse_tickers(text: str) -> set[str]:
