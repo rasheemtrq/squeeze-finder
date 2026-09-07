@@ -222,28 +222,39 @@ def scan(
     dynamic_universe: bool = True,
     sort_by: str = "composite",  # "composite" | "pressure" | "volume"
 ) -> dict[str, Any]:
+    # universe_key feeds the cache key: the universe's *identity*, not its
+    # membership. The dynamic universe is rebuilt every UNIVERSE_CACHE_TTL from
+    # trending sources and its members drift, so hashing the list made every
+    # rebuild a brand-new key: a synchronous cold scan for whoever asked first,
+    # plus one orphaned cache file per rebuild. With a stable key a rebuild only
+    # makes the cached entry stale, and stale-while-revalidate serves it
+    # instantly while a background scan picks up the new universe.
+    universe_key: Any
     if tickers:
         universe = tickers
         universe_sources: dict[str, list[str]] = {"override": list(tickers)}
+        universe_key = list(tickers)
     elif dynamic_universe:
-        # Cache the built universe so every scan in the window uses the identical
-        # ticker list → stable cache key → the warm job's cache actually serves
-        # the next frontend request (the universe would otherwise drift per call).
+        # Cache the built universe so every scan in the window scores the
+        # identical ticker list (the cache key no longer hashes it, but the warm
+        # job and a background refresh should agree on what "the universe" is).
         built = _cache.get("universe", "dynamic", UNIVERSE_CACHE_TTL)
         if not built:
             built = universe_builder.build(DEFAULT_UNIVERSE)
             _cache.put("universe", "dynamic", built)
         universe = built["tickers"]
         universe_sources = built["sources"]
+        universe_key = "dynamic"
     else:
         universe = DEFAULT_UNIVERSE
         universe_sources = {"core": list(DEFAULT_UNIVERSE)}
+        universe_key = list(DEFAULT_UNIVERSE)
     weights = weights or DEFAULT_WEIGHTS
 
     cache_key = hashlib.sha1(
         json.dumps(
             {
-                "universe": universe,
+                "universe": universe_key,
                 "weights": weights,
                 "min_score": min_score,
                 "min_pressure": min_pressure,

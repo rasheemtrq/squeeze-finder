@@ -38,6 +38,20 @@ else
     fi
 fi
 
+# Keep the VPS cron + logrotate files in lock-step with the repo copies. The
+# prewarm URLs must match the frontend's exact queries, so editing them in the
+# repo and deploying is the only sane way to change them.
+log "syncing cron + logrotate from deploy/"
+install -o root -g root -m 644 deploy/squeeze-finder-prewarm.cron /etc/cron.d/squeeze-finder-prewarm
+install -o root -g root -m 644 deploy/squeeze-finder.logrotate /etc/logrotate.d/squeeze-finder
+if grep -qE '^ALPACA_API_KEY=.+' .env && grep -qE '^ALPACA_SECRET_KEY=.+' .env; then
+    install -o root -g root -m 644 deploy/squeeze-finder-bots.cron /etc/cron.d/squeeze-finder-bots
+    log "paper-bot cron installed (Alpaca keys present in .env)"
+else
+    rm -f /etc/cron.d/squeeze-finder-bots
+    log "paper-bot cron NOT installed — add ALPACA_API_KEY + ALPACA_SECRET_KEY (paper, PK…) to $INSTALL_DIR/.env and re-run"
+fi
+
 log "restarting squeeze-finder"
 systemctl restart squeeze-finder
 sleep 2

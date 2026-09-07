@@ -129,6 +129,41 @@ Just `git push`. Vercel auto-deploys every push to `main`, with preview URLs for
 
 ---
 
+## Part 4 — Paper bots on the VPS
+
+The three paper bots (crypto scalp, swing-share, daily accrual) run from cron on
+the VPS, not from the Mac `launchd` agents in `scripts/`. Reasons: macOS TCC
+blocks launchd-spawned bash from reading `~/Documents` (every Mac run failed
+with "Operation not permitted"), the Mac must be awake, and the hosted API reads
+`data/bot_trades.jsonl` from the VPS filesystem, so only VPS-side bots show up in
+the deployed brain graph (`/api/graph`).
+
+Everything is paper: `AlpacaClient` refuses the live endpoint.
+
+```bash
+# one-time: add the PAPER Alpaca keys (they start with PK…) to the server env
+sudo -u squeeze bash -c 'cat >> /opt/squeeze-finder/.env' <<'ENV'
+ALPACA_API_KEY=PK...
+ALPACA_SECRET_KEY=...
+ENV
+
+# update.sh installs /etc/cron.d/squeeze-finder-bots only when both keys are present
+sudo bash /opt/squeeze-finder/deploy/update.sh
+
+# verify: a scalp cycle logs every minute, swing at :00/:30, accrual 21:30 UTC weekdays
+tail -f /opt/squeeze-finder/data/scalp.log
+```
+
+Schedules live in `deploy/squeeze-finder-bots.cron`; each line runs
+`deploy/bot-cycle.sh`, which `flock`s so a slow cycle never overlaps the next
+one. Logs rotate weekly via `/etc/logrotate.d/squeeze-finder`.
+
+To go back to the Mac: grant Full Disk Access to `/bin/bash` (System Settings →
+Privacy & Security), remove the two keys from the VPS `.env`, re-run
+`update.sh` (it removes the bots cron), and `cp scripts/com.squeezefinder.*.plist
+~/Library/LaunchAgents/ && launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.squeezefinder.swing.plist`
+(and scalp/accrual).
+
 ## Hardening (do this even for a hobby project)
 
 Vultr's default image has root password login enabled. Before anything else:

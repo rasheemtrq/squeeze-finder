@@ -216,10 +216,14 @@ def swing_scan(
             universe_sources = {"core": list(DEFAULT_UNIVERSE)}
     weights = weights or SWING_WEIGHTS
 
+    # Key on the universe mode, not its membership (see scanner.scan): the
+    # liquid/dynamic lists are rebuilt from live sources and drift; a stable
+    # key lets stale-while-revalidate absorb the drift instead of a cold scan.
+    universe_key = universe if mode in ("override", "core") else mode
     cache_key = hashlib.sha1(
         json.dumps(
             {
-                "universe": universe,
+                "universe": universe_key,
                 "weights": weights,
                 "min_score": min_score,
                 "limit": limit,

@@ -1,0 +1,13 @@
+# /etc/logrotate.d/squeeze-finder  (installed by deploy/update.sh)
+/opt/squeeze-finder/data/scalp.log
+/opt/squeeze-finder/data/swing.log
+/opt/squeeze-finder/data/accrual.log {
+    su squeeze squeeze
+    weekly
+    rotate 6
+    compress
+    delaycompress
+    missingok
+    notifempty
+    copytruncate
+}

@@ -1,0 +1,18 @@
+# /etc/cron.d/squeeze-finder-bots  (installed by deploy/update.sh when the
+# PAPER Alpaca keys are present in /opt/squeeze-finder/.env)
+#
+# Paper-trading bots. AlpacaClient refuses the live endpoint, so nothing here
+# can place a real-money order. Each line runs deploy/bot-cycle.sh, which logs
+# to data/<name>.log and skips a cycle if the previous one is still running.
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+# crypto scalp — 1-min momentum, every minute, 24/7 (risk caps self-limit)
+* * * * * squeeze /opt/squeeze-finder/deploy/bot-cycle.sh scalp crypto-scalp --execute
+
+# swing-share bot — :00/:30; no-ops when the Alpaca market clock says closed
+0,30 * * * * squeeze /opt/squeeze-finder/deploy/bot-cycle.sh swing swing-bot-run --execute
+
+# daily accrual (forward-return snapshots = the fidelity dataset) — Mon-Fri
+# 21:30 UTC, which is after the US close in both EDT (20:00) and EST (21:00)
+30 21 * * 1-5 squeeze /opt/squeeze-finder/deploy/bot-cycle.sh accrual accrue
