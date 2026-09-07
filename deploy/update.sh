@@ -7,6 +7,11 @@
 
 set -euo pipefail
 
+# The whole script lives in main() and is only called on the last line: bash
+# parses the entire function before running any of it, so the `git pull`
+# inside can rewrite this very file without bash executing a half-old,
+# half-new script (which is what silently skipped a new section once).
+main() {
 if [[ ${EUID} -ne 0 ]]; then
     echo "run as root (sudo bash $0)" >&2
     exit 1
@@ -58,3 +63,6 @@ sleep 2
 systemctl status squeeze-finder --no-pager | head -10
 log "health check:"
 curl -sf http://127.0.0.1:8100/api/health || echo "  (health check failed — see logs: journalctl -u squeeze-finder -n 50)"
+}
+
+main "$@"
