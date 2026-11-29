@@ -1,13 +1,13 @@
 # squeeze-finder — agent operating rules
 
 ## Mission
-Find US equities with 2–10x short-squeeze potential, deep-dive the best candidates, track ideas end-to-end. Free data sources only. Python stack.
+Primary (since Nov 2026): rank directional long-option plays on liquid US equities — `src/options_scanner.py`, home page `/`, signals in `src/score/signals.py`, evidence check `python -m scripts.signal_ic`. The original squeeze scan (2–10x short-squeeze candidates, deep-dives, idea tracking) lives on at `/squeeze`. Free data sources only. Python stack.
 
 ## Non-negotiables
 - **Never fabricate market data.** If a data call fails, say so and stop — do not infer SI %, float, or options values from "typical" values.
 - **No LIVE trade execution.** The paper-trading bot (`src/bot/`, Alpaca paper sandbox) may place *simulated* orders to forward-test strategies (`bot-plan` / `bot-run`). Live/real-money order entry is disabled in code — `AlpacaClient` refuses the live endpoint — and must stay disabled until a strategy shows positive expectancy on paper AND the user explicitly enables it. Default to paper; never wire live orders on an unvalidated signal.
 - **Free APIs only** unless the user explicitly adds a paid key. Current free sources: FINRA (SI, bi-monthly), yfinance (price/options/fundamentals), Reddit PRAW, StockTwits public, Finnhub free tier (earnings), openFDA (drug catalysts), SEC EDGAR.
-- **Free OpenRouter models for narrative; Claude (this agent) for reasoning + code.** Long-form analyst writeups route through OpenRouter using the model chain in `config.OPENROUTER_MODELS` (default: text/instruct models for natural prose — Gemma-4-31B → Qwen3-Next-Instruct → Nemotron-3-Super-120B (reliable safety net), tried in order, first valid JSON wins; free Gemma/Qwen 429 often so the fallback frequently serves). Override with the `OPENROUTER_MODELS` env var (e.g. set to `anthropic/claude-haiku-4.5` to go back to the paid model). Still needs a free `OPENROUTER_API_KEY`. Fail loudly if routing breaks — never fabricate a narrative. See `ticker-deepdive` skill.
+- **Free OpenRouter models for narrative; Claude (this agent) for reasoning + code.** Long-form analyst writeups route through OpenRouter using the model chain in `config.OPENROUTER_MODELS` (default: text/instruct models for natural prose — Gemma-4-31B → Gemma-4-26B → Ernie-5.5-Flash → Nemotron-3.5-Super-VL (safety nets), tried in order, first valid JSON wins; free Gemma/Qwen 429 often so the fallback frequently serves). Override with the `OPENROUTER_MODELS` env var (e.g. set to `anthropic/claude-haiku-4.5` to go back to the paid model). Still needs a free `OPENROUTER_API_KEY`. Fail loudly if routing breaks — never fabricate a narrative. See `ticker-deepdive` skill.
 
 ## Ranking thesis (default weights)
 | Factor | Weight | Source |

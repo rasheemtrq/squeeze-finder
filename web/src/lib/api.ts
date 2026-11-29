@@ -544,9 +544,57 @@ export function formatPrice(p: number | null): string {
   return `$${p.toFixed(2)}`;
 }
 
-export function scoreColor(score: number): string {
-  if (score >= 75) return "text-[var(--success-fg)] bg-[var(--success)]/15 border-[var(--success)]/40";
-  if (score >= 60) return "text-[var(--warning-fg)] bg-[var(--warning)]/15 border-[var(--warning)]/40";
-  if (score >= 40) return "text-[var(--foreground)] bg-white/5 border-[var(--border-strong)]";
-  return "text-[var(--muted)] bg-transparent border-[var(--border)]";
+export type OptionsPlay = {
+  ticker: string;
+  side: "call" | "put";
+  spot: number;
+  score: number;
+  strategy: string;
+  spread: { short_strike: number; net_debit: number; max_profit: number } | null;
+  factors: Record<string, number>;
+  signals: Record<string, number>;
+  contract: OptionContract;
+  rv: number;
+  iv_rv: number | null;
+  ret_win_pct: number | null;
+  ret_lose_pct: number | null;
+  earnings_date: string | null;
+  flags: string[];
+};
+
+export type PremiumPlay = {
+  ticker: string;
+  spot: number;
+  score: number;
+  strategy: string;
+  factors: Record<string, number>;
+  expiry: string;
+  dte: number;
+  short_strike: number;
+  long_strike: number;
+  short_delta: number;
+  credit: number;
+  max_loss: number;
+  return_on_risk_pct: number;
+  pop_pct: number;
+  breakeven: number;
+  breakeven_pct_from_spot: number;
+  iv_rv: number;
+  earnings_date: string | null;
+  flags: string[];
+};
+
+export type OptionsScan = {
+  as_of: string;
+  universe_size: number;
+  candidates: number;
+  regime: { regime: string; multiplier: number };
+  results: OptionsPlay[];
+  premium: PremiumPlay[];
+  cache_age_seconds?: number;
+  cache_stale?: boolean;
+};
+
+export function fetchOptionsScan(limit = 30): Promise<OptionsScan> {
+  return jsonFetch<OptionsScan>(`/api/options-scan?limit=${limit}`);
 }

@@ -36,7 +36,7 @@ LIQUID_SUPPLEMENT = [
     "RKLB", "ASTS", "IONQ", "RGTI", "QBTS", "SOFI", "AFRM", "HIMS", "DUOL",
     "RDDT", "CART", "ARM", "CRWV", "MSTR", "MARA", "RIOT", "CLSK", "IREN",
     "CVNA", "HOOD", "COIN", "SMCI", "PLTR", "NBIS", "APP", "TTD", "U",
-    "RBLB", "OKLO", "SMR", "VST", "TLN", "CELH", "ELF", "ONON", "TOST",
+    "RBLX", "OKLO", "SMR", "VST", "TLN", "CELH", "ELF", "ONON", "TOST",
 ]
 
 # Index/leveraged ETFs and common non-equity symbols we never scan.

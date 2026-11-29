@@ -36,6 +36,7 @@ from src.data import _cache, prices
 from src.data.prices import DataUnavailable
 from src.options.recommender import recommend as recommend_options
 from src.options.zero_dte_scorer import screen_universe as screen_zero_dte
+from src.options_scanner import options_scan
 from src.scanner import scan, score_ticker
 from src.score.swing_factors import SWING_WEIGHTS
 from src.swing_scanner import swing_scan
@@ -59,6 +60,11 @@ def _prewarm_scan() -> None:
         )
     except Exception as e:
         logger.warning("prewarm scan failed: %s", e)
+
+    try:
+        options_scan()
+    except Exception as e:
+        logger.warning("prewarm options failed: %s", e)
 
     t1 = time.time()
     try:
@@ -330,6 +336,16 @@ def swing_scan_endpoint(
         universe = [t.strip().upper() for t in tickers.split(",") if t.strip()]
 
     return swing_scan(tickers=universe, weights=weights, min_score=min_score, limit=limit)
+
+
+@app.get("/api/options-scan")
+def options_scan_endpoint(
+    limit: int = Query(30, ge=1, le=100),
+    tickers: str | None = Query(None, description="comma-separated override of the liquid universe"),
+) -> dict:
+    """Directional long call/put plays, 14-45 DTE, ranked across the liquid universe."""
+    universe = [t.strip().upper() for t in tickers.split(",") if t.strip()] if tickers else None
+    return options_scan(limit=limit, tickers=universe)
 
 
 @app.get("/api/crypto-scan")

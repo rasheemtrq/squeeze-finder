@@ -16,7 +16,7 @@ export async function SwingTable({ limit = 25 }: { limit?: number }) {
     data = await fetchSwingScan({ limit });
   } catch (e) {
     return (
-      <div className="rounded-md border border-[var(--danger)]/40 bg-[var(--danger)]/10 p-4 text-sm">
+      <div className="notification">
         <div className="text-[var(--danger-fg)] font-medium mb-1">swing scan failed</div>
         <div className="text-[var(--muted)] mono text-xs">{(e as Error).message}</div>
         <div className="text-[var(--muted)] text-xs mt-2">
@@ -58,22 +58,22 @@ export async function SwingTable({ limit = 25 }: { limit?: number }) {
         </div>
       </div>
 
-      <div className="rounded-md ring-border overflow-hidden bg-[var(--surface)]">
-        <table className="w-full text-sm">
+      <div className="rounded-md ring-border overflow-x-auto bg-[var(--surface)]">
+        <table className="data-table dense">
           <thead className="border-b border-[var(--border)] bg-[var(--surface-2)]">
-            <tr className="text-[10px] mono uppercase tracking-wider text-[var(--muted)]">
-              <th className="text-left font-normal px-3 py-2.5 w-10">#</th>
-              <th className="text-left font-normal px-3 py-2.5">ticker</th>
-              <th className="text-right font-normal px-3 py-2.5">price</th>
-              <th className="text-right font-normal px-3 py-2.5">mcap</th>
-              <th className="text-right font-normal px-3 py-2.5">score</th>
+            <tr>
+              <th className="text-left w-10">#</th>
+              <th className="text-left">ticker</th>
+              <th className="text-right">price</th>
+              <th className="text-right">mcap</th>
+              <th className="text-right">score</th>
               {FACTORS.map((k) => (
-                <th key={k} className="text-left font-normal px-3 py-2.5 w-[120px]">
+                <th key={k} className="text-left w-[80px]">
                   {FACTOR_LABEL[k]}
                 </th>
               ))}
-              <th className="text-left font-normal px-3 py-2.5">flags</th>
-              <th className="text-left font-normal px-3 py-2.5 w-[80px]">take</th>
+              <th className="text-left">flags</th>
+              <th className="text-left w-[80px]">take</th>
               <th className="w-8" />
             </tr>
           </thead>

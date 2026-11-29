@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 export default function ZeroDtePage() {
   return (
-    <div className="mx-auto max-w-7xl px-6 py-10">
+    <div className="mx-auto max-w-7xl px-6 py-6">
       <div className="mb-8">
         <h1 className="text-3xl font-medium tracking-tight mb-2">
           0DTE lottery screener

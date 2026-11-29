@@ -48,8 +48,8 @@ export function SwingRow({ r, index }: { r: SwingResult; index: number }) {
           (expanded ? "border-b-transparent" : "")
         }
       >
-        <td className="px-3 py-3 mono tabular-nums text-[var(--muted)]">{index + 1}</td>
-        <td className="px-3 py-3">
+        <td className="mono tabular-nums text-[var(--muted)]">{index + 1}</td>
+        <td>
           <Link
             href={`/t/${r.ticker}`}
             className="flex items-center gap-2.5 group-hover:text-[var(--accent)] transition-colors"
@@ -57,17 +57,17 @@ export function SwingRow({ r, index }: { r: SwingResult; index: number }) {
             <Logo ticker={r.ticker} size={26} />
             <div className="flex flex-col gap-0.5 min-w-0">
               <span className="mono font-medium text-sm">{r.ticker}</span>
-              <span className="text-[11px] text-[var(--muted)] truncate max-w-[180px]">
+              <span className="text-[11px] text-[var(--muted)] truncate max-w-[110px]">
                 {r.name}
               </span>
             </div>
           </Link>
         </td>
-        <td className="px-3 py-3 mono tabular-nums text-right">{formatPrice(r.price)}</td>
-        <td className="px-3 py-3 mono tabular-nums text-right text-[var(--muted)]">
+        <td className="mono tabular-nums text-right">{formatPrice(r.price)}</td>
+        <td className="mono tabular-nums text-right text-[var(--muted)]">
           {formatMarketCap(r.market_cap)}
         </td>
-        <td className="px-3 py-3 text-right">
+        <td className="text-right">
           <ScoreBadge score={r.score} size="md" />
         </td>
         {FACTORS.map((k) => (
@@ -80,8 +80,8 @@ export function SwingRow({ r, index }: { r: SwingResult; index: number }) {
             </div>
           </td>
         ))}
-        <td className="px-3 py-3">
-          <div className="flex flex-wrap gap-1 max-w-[200px]">
+        <td>
+          <div className="flex flex-wrap gap-1 max-w-[130px]">
             {r.flags.slice(0, 3).map((f) => (
               <Flag key={f} flag={f} />
             ))}
@@ -92,10 +92,10 @@ export function SwingRow({ r, index }: { r: SwingResult; index: number }) {
             )}
           </div>
         </td>
-        <td className="px-3 py-3 whitespace-nowrap">
+        <td className="whitespace-nowrap">
           <TakeButton loading={loading} done={!!take} error={!!error} onClick={load} />
         </td>
-        <td className="px-3 py-3 text-right">
+        <td className="text-right">
           <Link
             href={`/t/${r.ticker}`}
             className="inline-flex items-center opacity-0 group-hover:opacity-100 transition-opacity"

@@ -9,6 +9,8 @@ from src.config import CACHE_TTL, FINNHUB_API_KEY
 from src.data import _cache
 from src.data.finnhub import fetch_quote as finnhub_quote
 
+logger = logging.getLogger(__name__)
+
 # Quiet yfinance's noisy "possibly delisted" / no data warnings that pollute
 # API logs during prewarm and scans for tickers that have died (common in
 # meme/universe lists). Failures still raise DataUnavailable cleanly.
@@ -42,6 +44,25 @@ def _slice(full: dict, period: str) -> dict:
         "bars": sliced,
         "period": period,
     }
+
+
+def warm(tickers: list[str]) -> None:
+    """Fill the per-ticker cache for many names from one bulk Alpaca pull
+    (~8 s for 540 tickers vs minutes of one-by-one yfinance calls). Silently
+    does nothing without Alpaca keys; fetch() then falls back per ticker."""
+    try:
+        from src.bot.alpaca import AlpacaClient
+
+        bulk = AlpacaClient().stock_daily_bars(tickers)
+    except Exception as e:
+        logger.info("bulk bars unavailable, using per-ticker fetches: %s", e)
+        return
+    as_of = datetime.now(timezone.utc).isoformat()
+    for ticker, bars in bulk.items():
+        _cache.put("prices", ticker, {
+            "ticker": ticker, "as_of": as_of, "bars": bars[-252:],
+            "close": bars[-1]["close"], "volume": bars[-1]["volume"], "live_quote": "alpaca",
+        })
 
 
 def fetch(ticker: str, period: str = "6mo", force_refresh: bool = False) -> dict:

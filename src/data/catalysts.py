@@ -30,7 +30,7 @@ def fetch(ticker: str, force_refresh: bool = False) -> dict:
             return cached
 
     today = date.today()
-    end = today + timedelta(days=60)
+    end = today + timedelta(days=100)  # covers the next quarterly report for every name
     try:
         data = _finnhub_earnings(ticker, today, end)
     except Exception as e:

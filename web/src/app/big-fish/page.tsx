@@ -12,7 +12,7 @@ export default async function BigFishPage({
   const sp = await searchParams;
   const sortBy = sp?.sort ?? "dollar_volume";
   return (
-    <div className="mx-auto max-w-7xl px-6 py-10">
+    <div className="mx-auto max-w-7xl px-6 py-6">
       <div className="mb-8 flex items-start justify-between gap-4">
         <div>
           <h1 className="text-3xl font-medium tracking-tight mb-2">follow the big fish</h1>

@@ -194,6 +194,35 @@ class AlpacaClient:
         )
         return data.get("most_actives") or []
 
+    def stock_daily_bars(
+        self, symbols: list[str], days: int = 400, adjustment: str = "all"
+    ) -> dict[str, list[dict]]:
+        """Split/dividend-adjusted daily bars for many symbols in a few paged
+        requests (~8s for 540 names × 1y vs minutes one-by-one on yfinance).
+        Symbols in/out use yfinance's class-share dash (BRK-B); Alpaca wants a dot."""
+        now = datetime.now(UTC)
+        params = {
+            "symbols": ",".join(s.replace("-", ".") for s in symbols),
+            "timeframe": "1Day",
+            "start": (now - timedelta(days=days)).strftime("%Y-%m-%d"),
+            "end": (now - timedelta(minutes=16)).isoformat(),  # free plan: no last 15 min
+            "adjustment": adjustment,
+            "feed": "sip",
+            "limit": 10000,
+        }
+        out: dict[str, list[dict]] = {}
+        while True:
+            data = self._data_get("/v2/stocks/bars", params)
+            for sym, bars in (data.get("bars") or {}).items():
+                out.setdefault(sym.replace(".", "-"), []).extend(
+                    {"date": b["t"][:10], "open": b["o"], "high": b["h"], "low": b["l"],
+                     "close": b["c"], "volume": b["v"]}
+                    for b in bars
+                )
+            if not data.get("next_page_token"):
+                return out
+            params["page_token"] = data["next_page_token"]
+
     def stock_snapshots(self, symbols: list[str], feed: str = "iex") -> dict[str, dict]:
         """Latest trade/quote + daily & prev-daily bars per symbol (one request)."""
         return self._data_get(

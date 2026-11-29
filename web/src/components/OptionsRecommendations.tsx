@@ -181,25 +181,25 @@ export function OptionsRecommendations({ symbol }: { symbol: string }) {
               />
 
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
+                <table className="data-table">
                   <thead className="border-t border-b border-[var(--border)] bg-[var(--surface-2)]">
-                    <tr className="text-[10px] mono uppercase tracking-wider text-[var(--muted)]">
-                      <th className="text-left font-normal px-3 py-2.5">#</th>
-                      <th className="text-left font-normal px-3 py-2.5">expiry</th>
-                      <th className="text-right font-normal px-3 py-2.5">strike</th>
-                      <th className="text-right font-normal px-3 py-2.5">mid</th>
-                      <th className="text-right font-normal px-3 py-2.5">contracts</th>
-                      <th className="text-right font-normal px-3 py-2.5">cost</th>
-                      <th className="text-right font-normal px-3 py-2.5">Δ</th>
-                      <th className="text-right font-normal px-3 py-2.5">γ</th>
-                      <th className="text-right font-normal px-3 py-2.5">θ/d</th>
-                      <th className="text-right font-normal px-3 py-2.5">IV</th>
-                      <th className="text-right font-normal px-3 py-2.5">OI</th>
-                      <th className="text-right font-normal px-3 py-2.5">BE</th>
-                      <th className="text-right font-normal px-3 py-2.5">@2×</th>
-                      <th className="text-right font-normal px-3 py-2.5">@5×</th>
-                      <th className="text-right font-normal px-3 py-2.5">@10×</th>
-                      <th className="text-right font-normal px-3 py-2.5">score</th>
+                    <tr>
+                      <th className="text-left">#</th>
+                      <th className="text-left">expiry</th>
+                      <th className="text-right">strike</th>
+                      <th className="text-right">mid</th>
+                      <th className="text-right">contracts</th>
+                      <th className="text-right">cost</th>
+                      <th className="text-right">Δ</th>
+                      <th className="text-right">γ</th>
+                      <th className="text-right">θ/d</th>
+                      <th className="text-right">IV</th>
+                      <th className="text-right">OI</th>
+                      <th className="text-right">BE</th>
+                      <th className="text-right">@2×</th>
+                      <th className="text-right">@5×</th>
+                      <th className="text-right">@10×</th>
+                      <th className="text-right">score</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -216,10 +216,10 @@ export function OptionsRecommendations({ symbol }: { symbol: string }) {
                             i === 0 && "bg-[var(--accent)]/[0.04]",
                           )}
                         >
-                          <td className="px-3 py-2.5 mono tabular-nums text-[var(--muted)]">
+                          <td className="mono tabular-nums text-[var(--muted)]">
                             {i + 1}
                           </td>
-                          <td className="px-3 py-2.5">
+                          <td>
                             <div className="flex flex-col">
                               <span className="mono tabular-nums text-xs">{c.expiry}</span>
                               <span className="mono text-[10px] text-[var(--muted)]">
@@ -227,7 +227,7 @@ export function OptionsRecommendations({ symbol }: { symbol: string }) {
                               </span>
                             </div>
                           </td>
-                          <td className="px-3 py-2.5 text-right">
+                          <td className="text-right">
                             <div className="flex flex-col items-end">
                               <span className="mono tabular-nums">${c.strike.toFixed(2)}</span>
                               <span className="mono text-[10px] text-[var(--muted)]">
@@ -236,37 +236,37 @@ export function OptionsRecommendations({ symbol }: { symbol: string }) {
                               </span>
                             </div>
                           </td>
-                          <td className="px-3 py-2.5 mono tabular-nums text-right font-medium">
+                          <td className="mono tabular-nums text-right font-medium">
                             ${c.mid.toFixed(2)}
                           </td>
-                          <td className="px-3 py-2.5 mono tabular-nums text-right">
+                          <td className="mono tabular-nums text-right">
                             {s.contracts}
                           </td>
-                          <td className="px-3 py-2.5 mono tabular-nums text-right">
+                          <td className="mono tabular-nums text-right">
                             {fmtMoney(s.actualCost)}
                           </td>
-                          <td className="px-3 py-2.5 mono tabular-nums text-right">
+                          <td className="mono tabular-nums text-right">
                             {c.delta.toFixed(2)}
                           </td>
-                          <td className="px-3 py-2.5 mono tabular-nums text-right text-[var(--muted)]">
+                          <td className="mono tabular-nums text-right text-[var(--muted)]">
                             {c.gamma?.toFixed(3) ?? "–"}
                           </td>
-                          <td className="px-3 py-2.5 mono tabular-nums text-right text-[var(--danger-fg)]">
+                          <td className="mono tabular-nums text-right text-[var(--danger-fg)]">
                             {c.theta?.toFixed(2) ?? "–"}
                           </td>
-                          <td className="px-3 py-2.5 mono tabular-nums text-right text-[var(--muted)]">
+                          <td className="mono tabular-nums text-right text-[var(--muted)]">
                             {(c.iv * 100).toFixed(0)}%
                           </td>
-                          <td className="px-3 py-2.5 mono tabular-nums text-right text-[var(--muted)]">
+                          <td className="mono tabular-nums text-right text-[var(--muted)]">
                             {c.open_interest.toLocaleString()}
                           </td>
-                          <td className="px-3 py-2.5 mono tabular-nums text-right">
+                          <td className="mono tabular-nums text-right">
                             ${c.breakeven.toFixed(2)}
                           </td>
                           <PnLCell p={p2} />
                           <PnLCell p={p5} />
                           <PnLCell p={p10} />
-                          <td className="px-3 py-2.5 mono tabular-nums text-right font-medium">
+                          <td className="mono tabular-nums text-right font-medium">
                             {c.score.toFixed(0)}
                           </td>
                         </tr>
@@ -302,12 +302,12 @@ function PnLCell({ p }: { p: { profit: number; roi: number } }) {
   return (
     <td
       className={clsx(
-        "px-3 py-2.5 mono tabular-nums text-right",
+        "mono tabular-nums text-right",
         pos ? "text-[var(--success-fg)]" : "text-[var(--muted)]",
       )}
     >
       <div className="flex flex-col items-end">
-        <span>{pos ? "+" : ""}{fmtMoney(p.profit)}</span>
+        <span className={pos ? "font-bold" : ""}>{pos ? "+" : ""}{fmtMoney(p.profit)}</span>
         <span className="text-[10px] opacity-70">{fmtMultiple(p.roi)}</span>
       </div>
     </td>
@@ -430,7 +430,7 @@ function Row({ label, profit, roi }: { label: string; profit: number; roi: numbe
     <div className="flex justify-between items-center text-[11px] mono">
       <span className="text-[var(--muted)]">{label}</span>
       <span className={clsx("tabular-nums flex gap-2", pos ? "text-[var(--success-fg)]" : "text-[var(--muted)]")}>
-        <span className="font-medium">
+        <span className={pos ? "text-sm font-bold" : "font-medium"}>
           {pos ? "+" : ""}
           {fmtMoney(profit)}
         </span>

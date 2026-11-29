@@ -11,6 +11,7 @@ PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 */10 * * * * squeeze /usr/bin/curl -fsS -m 300 -o /dev/null "http://127.0.0.1:8100/api/scan?limit=25&sort_by=composite" || logger -t squeeze-prewarm "scan refresh failed"
 5,35 * * * * squeeze /usr/bin/curl -fsS -m 600 -o /dev/null "http://127.0.0.1:8100/api/swing-scan?limit=25" || logger -t squeeze-prewarm "swing refresh failed"
+20,50 * * * * squeeze /usr/bin/curl -fsS -m 600 -o /dev/null "http://127.0.0.1:8100/api/options-scan" || logger -t squeeze-prewarm "options refresh failed"
 
 # Nightly: drop scan cache files past the 72 h serve-stale window. The scan
 # cache key is stable now (keyed on universe mode, not membership), so this only

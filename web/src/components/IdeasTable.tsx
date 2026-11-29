@@ -23,7 +23,7 @@ export async function IdeasTable() {
     data = await fetchIdeas();
   } catch (e) {
     return (
-      <div className="rounded-md border border-[var(--danger)]/40 bg-[var(--danger)]/10 p-4 text-sm">
+      <div className="notification">
         <div className="text-[var(--danger-fg)] font-medium mb-1">failed to load ideas</div>
         <div className="text-[var(--muted)] mono text-xs">{(e as Error).message}</div>
       </div>
@@ -60,16 +60,16 @@ export async function IdeasTable() {
           <span className="text-[var(--success-fg)]">{pmCount}</span> postmortemed
         </span>
       </div>
-      <div className="rounded-md ring-border overflow-hidden bg-[var(--surface)]">
-        <table className="w-full text-sm">
+      <div className="rounded-md ring-border overflow-x-auto bg-[var(--surface)]">
+        <table className="data-table">
           <thead className="border-b border-[var(--border)] bg-[var(--surface-2)]">
-            <tr className="text-[10px] mono uppercase tracking-wider text-[var(--muted)]">
-              <th className="text-left font-normal px-3 py-2.5">status</th>
-              <th className="text-left font-normal px-3 py-2.5">ticker</th>
-              <th className="text-right font-normal px-3 py-2.5">entry</th>
-              <th className="text-right font-normal px-3 py-2.5">score@entry</th>
-              <th className="text-left font-normal px-3 py-2.5">thesis</th>
-              <th className="text-right font-normal px-3 py-2.5">outcome</th>
+            <tr>
+              <th className="text-left">status</th>
+              <th className="text-left">ticker</th>
+              <th className="text-right">entry</th>
+              <th className="text-right">score@entry</th>
+              <th className="text-left">thesis</th>
+              <th className="text-right">outcome</th>
               <th className="w-8" />
             </tr>
           </thead>
@@ -79,13 +79,13 @@ export async function IdeasTable() {
                 key={i.idea_id}
                 className="border-b border-[var(--border)] last:border-b-0 hover:bg-white/[0.02] group"
               >
-                <td className="px-3 py-3">
+                <td>
                   <div className="inline-flex items-center gap-1.5 text-[11px] mono">
                     {statusIcon(i.status)}
                     <span className="text-[var(--muted)]">{i.status}</span>
                   </div>
                 </td>
-                <td className="px-3 py-3">
+                <td>
                   <Link
                     href={`/ideas/${i.idea_id}`}
                     className="flex items-center gap-2.5 group-hover:text-[var(--accent)] transition-colors"
@@ -97,13 +97,13 @@ export async function IdeasTable() {
                     </div>
                   </Link>
                 </td>
-                <td className="px-3 py-3 mono tabular-nums text-right text-[var(--muted)]">
+                <td className="mono tabular-nums text-right text-[var(--muted)]">
                   ${i.entry_ref_price?.toFixed(2) ?? "–"}
                 </td>
-                <td className="px-3 py-3 text-right">
+                <td className="text-right">
                   <ScoreBadge score={i.score_at_entry} size="sm" />
                 </td>
-                <td className="px-3 py-3 text-xs text-[var(--muted)] max-w-[400px] truncate">
+                <td className="text-xs text-[var(--muted)] max-w-[400px] truncate">
                   {i.thesis}
                 </td>
                 <td
@@ -117,7 +117,7 @@ export async function IdeasTable() {
                       ? "awaiting pm"
                       : "–"}
                 </td>
-                <td className="px-3 py-3 text-right">
+                <td className="text-right">
                   <Link href={`/ideas/${i.idea_id}`} className="inline-flex opacity-0 group-hover:opacity-100">
                     <ArrowUpRight className="w-4 h-4 text-[var(--muted)]" />
                   </Link>

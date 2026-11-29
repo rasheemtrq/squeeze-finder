@@ -29,7 +29,7 @@ export function NarrativeCard({ symbol }: { symbol: string }) {
   }, [symbol]);
 
   return (
-    <div className="rounded-md ring-border bg-[var(--surface)] p-5 space-y-4">
+    <div className="rounded-md ring-border bg-[var(--surface)] p-4 space-y-3">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Sparkles className="w-4 h-4 text-[var(--accent)]" />
@@ -57,10 +57,8 @@ export function NarrativeCard({ symbol }: { symbol: string }) {
       )}
 
       {data && !loading && !error && (
-        <>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           <div className="text-sm leading-relaxed">{data.narrative.tldr}</div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
             <div>
               <div className="flex items-center gap-1.5 mb-2">
                 <TrendingUp className="w-3.5 h-3.5 text-[var(--success-fg)]" />
@@ -94,8 +92,7 @@ export function NarrativeCard({ symbol }: { symbol: string }) {
                 ))}
               </ul>
             </div>
-          </div>
-        </>
+        </div>
       )}
     </div>
   );

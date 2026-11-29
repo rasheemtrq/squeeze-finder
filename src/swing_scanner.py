@@ -166,6 +166,7 @@ def _prefilter_price_only(
     that fail to fetch or score 0 are dropped.
     """
     scored: list[tuple[str, float]] = []
+    prices.warm(universe)
 
     def _score(t: str) -> tuple[str, float] | None:
         try:

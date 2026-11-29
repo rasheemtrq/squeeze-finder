@@ -16,11 +16,11 @@ export default async function IdeaDetailPage({
     idea = await fetchIdea(id);
   } catch (e) {
     return (
-      <div className="mx-auto max-w-3xl px-6 py-10">
+      <div className="mx-auto max-w-3xl px-6 py-6">
         <Link href="/ideas" className="text-sm text-[var(--muted)] hover:text-white">
           ← ideas
         </Link>
-        <div className="mt-6 rounded-md border border-[var(--danger)]/40 bg-[var(--danger)]/10 p-4 text-sm">
+        <div className="mt-6 notification">
           <div className="text-[var(--danger-fg)]">idea not found</div>
           <div className="text-[var(--muted)] mono text-xs mt-1">{(e as Error).message}</div>
         </div>
@@ -35,7 +35,7 @@ export default async function IdeaDetailPage({
   }[idea.status];
 
   return (
-    <div className="mx-auto max-w-3xl px-6 py-10 space-y-6">
+    <div className="mx-auto max-w-3xl px-6 py-6 space-y-6">
       <Link
         href="/ideas"
         className="inline-flex items-center gap-1.5 text-sm text-[var(--muted)] hover:text-white transition-colors"

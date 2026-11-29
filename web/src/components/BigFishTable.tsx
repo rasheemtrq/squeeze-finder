@@ -25,7 +25,7 @@ export async function BigFishTable({ top = 30, sortBy = "dollar_volume" }: { top
     data = await fetchBigFish({ top, sort_by: sortBy });
   } catch (e) {
     return (
-      <div className="rounded-md border border-[var(--danger)]/40 bg-[var(--danger)]/10 p-4 text-sm">
+      <div className="notification">
         <div className="text-[var(--danger-fg)] font-medium mb-1">big fish unavailable</div>
         <div className="text-[var(--muted)] mono text-xs">{(e as Error).message}</div>
         <div className="text-[var(--muted)] text-xs mt-2">
@@ -57,17 +57,17 @@ export async function BigFishTable({ top = 30, sortBy = "dollar_volume" }: { top
         </div>
       </div>
 
-      <div className="rounded-md ring-border overflow-hidden bg-[var(--surface)]">
-        <table className="w-full text-sm">
+      <div className="rounded-md ring-border overflow-x-auto bg-[var(--surface)]">
+        <table className="data-table">
           <thead className="border-b border-[var(--border)] bg-[var(--surface-2)]">
-            <tr className="text-[10px] mono uppercase tracking-wider text-[var(--muted)]">
-              <th className="text-left font-normal px-3 py-2.5 w-10">#</th>
-              <th className="text-left font-normal px-3 py-2.5">symbol</th>
-              <th className="text-right font-normal px-3 py-2.5">$ volume</th>
-              <th className="text-right font-normal px-3 py-2.5">shares</th>
-              <th className="text-right font-normal px-3 py-2.5">price</th>
-              <th className="text-right font-normal px-3 py-2.5">chg %</th>
-              <th className="text-right font-normal px-3 py-2.5">trades</th>
+            <tr>
+              <th className="text-left w-10">#</th>
+              <th className="text-left">symbol</th>
+              <th className="text-right">$ volume</th>
+              <th className="text-right">shares</th>
+              <th className="text-right">price</th>
+              <th className="text-right">chg %</th>
+              <th className="text-right">trades</th>
             </tr>
           </thead>
           <tbody>
@@ -98,12 +98,12 @@ function Row({ r, index, sortBy }: { r: BigFishRow; index: number; sortBy: strin
   const hot = (col: string) => (col === sortBy ? "text-white" : "text-[var(--muted)]");
   return (
     <tr className="border-b border-[var(--border)]/50 last:border-0 hover:bg-[var(--surface-2)]/50">
-      <td className="px-3 py-2.5 text-[var(--muted)] mono text-xs">{index + 1}</td>
-      <td className="px-3 py-2.5 font-medium mono">{r.symbol}</td>
+      <td className="text-[var(--muted)] mono text-xs">{index + 1}</td>
+      <td className="font-medium mono">{r.symbol}</td>
       <td className={`px-3 py-2.5 text-right mono tabular-nums ${hot("dollar_volume")}`}>{fmtUsd(r.dollar_volume)}</td>
       <td className={`px-3 py-2.5 text-right mono text-xs tabular-nums ${hot("volume")}`}>{fmtShares(r.volume)}</td>
-      <td className="px-3 py-2.5 text-right mono text-xs">${r.price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-      <td className="px-3 py-2.5 text-right mono text-xs tabular-nums" style={{ color: up ? "#6ee787" : "#f56e7d" }}>
+      <td className="text-right mono text-xs">${r.price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+      <td className="text-right mono text-xs tabular-nums" style={{ color: up ? "#6ee787" : "#f56e7d" }}>
         {up ? "+" : ""}{r.change_pct.toFixed(1)}%
       </td>
       <td className={`px-3 py-2.5 text-right mono text-xs tabular-nums ${hot("trades")}`}>{r.trade_count.toLocaleString()}</td>

@@ -46,8 +46,8 @@ export function ScanRow({ r, index }: { r: TickerResult; index: number }) {
           (expanded ? "border-b-transparent" : "")
         }
       >
-        <td className="px-3 py-3 mono tabular-nums text-[var(--muted)]">{index + 1}</td>
-        <td className="px-3 py-3">
+        <td className="mono tabular-nums text-[var(--muted)]">{index + 1}</td>
+        <td>
           <Link
             href={`/t/${r.ticker}`}
             className="flex items-center gap-2.5 group-hover:text-[var(--accent)] transition-colors"
@@ -55,17 +55,17 @@ export function ScanRow({ r, index }: { r: TickerResult; index: number }) {
             <Logo ticker={r.ticker} size={26} />
             <div className="flex flex-col gap-0.5 min-w-0">
               <span className="mono font-medium text-sm">{r.ticker}</span>
-              <span className="text-[11px] text-[var(--muted)] truncate max-w-[180px]">
+              <span className="text-[11px] text-[var(--muted)] truncate max-w-[110px]">
                 {r.name}
               </span>
             </div>
           </Link>
         </td>
-        <td className="px-3 py-3 mono tabular-nums text-right">{formatPrice(r.price)}</td>
-        <td className="px-3 py-3 mono tabular-nums text-right text-[var(--muted)]">
+        <td className="mono tabular-nums text-right">{formatPrice(r.price)}</td>
+        <td className="mono tabular-nums text-right text-[var(--muted)]">
           {formatMarketCap(r.market_cap)}
         </td>
-        <td className="px-3 py-3 mono tabular-nums text-right">
+        <td className="mono tabular-nums text-right">
           {r.rvol != null ? (
             <span style={{ color: r.rvol >= 2 ? "#6ee787" : r.rvol >= 1.5 ? "#f5d16e" : "var(--muted)" }}>
               {r.rvol.toFixed(1)}×
@@ -74,10 +74,10 @@ export function ScanRow({ r, index }: { r: TickerResult; index: number }) {
             <span className="text-[var(--muted)]">–</span>
           )}
         </td>
-        <td className="px-3 py-3 text-right">
+        <td className="text-right">
           <ScoreBadge score={r.score} size="md" />
         </td>
-        <td className="px-3 py-3 text-right">
+        <td className="text-right">
           {r.pressure_score ? (
             <div
               className="flex flex-col items-end gap-0.5"
@@ -105,14 +105,14 @@ export function ScanRow({ r, index }: { r: TickerResult; index: number }) {
           </td>
         ))}
         {/* New: Catalyst kind + FTD for better signal visibility */}
-        <td className="px-3 py-3 mono text-[10px] text-[var(--muted)]">
+        <td className="mono text-[10px] text-[var(--muted)]">
           {((r as any).catalysts?.kind || (r.factors.catalyst?.signals as any)?.kind || '').slice(0, 10) || '–'}
         </td>
-        <td className="px-3 py-3 mono text-[10px] text-right">
+        <td className="mono text-[10px] text-right">
           {((r as any).ftd?.latest_ftd) ? ((r as any).ftd.latest_ftd / 1000).toFixed(0) + 'k' : '–'}
         </td>
-        <td className="px-3 py-3">
-          <div className="flex flex-wrap gap-1 max-w-[200px]">
+        <td>
+          <div className="flex flex-wrap gap-1 max-w-[110px]">
             {r.flags.slice(0, 3).map((f) => (
               <Flag key={f} flag={f} />
             ))}
@@ -123,10 +123,10 @@ export function ScanRow({ r, index }: { r: TickerResult; index: number }) {
             )}
           </div>
         </td>
-        <td className="px-3 py-3 whitespace-nowrap">
+        <td className="whitespace-nowrap">
           <TakeButton loading={loading} done={!!take} error={!!error} onClick={load} />
         </td>
-        <td className="px-3 py-3 text-right">
+        <td className="text-right">
           <Link
             href={`/t/${r.ticker}`}
             className="inline-flex items-center opacity-0 group-hover:opacity-100 transition-opacity"
@@ -174,7 +174,7 @@ export function TakeButton({
   return (
     <button
       onClick={onClick}
-      className="inline-flex items-center gap-1 text-[10px] mono uppercase tracking-wider text-[var(--accent)] hover:text-white transition-colors px-1.5 py-0.5 rounded border border-[var(--accent)]/30 hover:bg-[var(--accent)]/10"
+      className="btn btn-sm btn-tertiary"
       title="Generate Haiku take (~2s, $0.001)"
     >
       <Sparkles className="w-2.5 h-2.5" />

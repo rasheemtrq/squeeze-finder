@@ -26,7 +26,7 @@ export function ZeroDteNarrativeCard({ ticker }: { ticker: string }) {
     return (
       <button
         onClick={load}
-        className="inline-flex items-center gap-1.5 text-[11px] mono uppercase tracking-wider text-[var(--accent)] hover:text-white transition-colors px-2 py-1 rounded border border-[var(--accent)]/40 hover:bg-[var(--accent)]/10"
+        className="btn btn-sm btn-tertiary"
       >
         <Sparkles className="w-3 h-3" />
         haiku analysis

@@ -1,7 +1,7 @@
 """
-Squeeze-play options recommender.
+Long-option contract recommender (calls or puts), driven by PROFILES.
 
-Ranks long-call contracts for an asymmetric squeeze bet:
+Default "squeeze" profile ranks contracts for an asymmetric squeeze bet:
 - 14–45 DTE sweet spot (avoid 0DTE chaos and >60d theta drag)
 - Delta 0.20–0.45 for asymmetry (cheap exposure with meaningful participation)
 - Slightly OTM preferred (strike within +0–25% of spot)
@@ -24,14 +24,30 @@ from src.config import CACHE_TTL
 from src.data import _cache
 from src.data.fundamentals import fetch as fundamentals_fetch
 from src.data.prices import DataUnavailable
-from src.options.greeks import bs_call
+from src.options.greeks import bs_call, bs_put
 
 DTE_MIN = 14
 DTE_MAX = 45
 STRIKE_OTM_MAX = 0.25
+# Contract-selection profiles. "squeeze" = cheap asymmetric OTM lottery on a
+# squeeze candidate. "swing" = directional 2-6 week hold: slightly in-the-money
+# delta and 30-60 DTE so the exit lands before the theta cliff, tight spreads
+# only. scripts/option_backtest.py (31k real option trades, Feb 2024-Oct 2026):
+# in-the-money calls had a median 21-session return of -7% and won 47% of the
+# time, vs -35% / 40% at the money and -72% / 31% out of the money, at similar
+# mean returns.
+# strikes are (lo, hi) × spot for calls; mirrored around spot for puts.
+PROFILES = {
+    "squeeze": {"dte": (DTE_MIN, DTE_MAX, 28), "delta": (0.10, 0.60, 0.32),
+                "strikes": (0.98, 1 + STRIKE_OTM_MAX), "max_spread": 0.25},
+    "swing": {"dte": (30, 60, 45), "delta": (0.35, 0.80, 0.65),
+              "strikes": (0.85, 1.10), "max_spread": 0.10},
+    # legs of an out-of-the-money credit spread: short ~0.27 delta, ~40 DTE
+    "sell": {"dte": (25, 50, 40), "delta": (0.10, 0.35, 0.27),
+             "strikes": (1.0, 1.30), "max_spread": 0.20},
+}
 MIN_OI = 50
 MIN_VOLUME_FALLBACK = 200  # used as liquidity proxy when chain is stale (pre/post market)
-MAX_SPREAD_PCT = 0.25
 RISK_FREE_RATE = 0.045
 IV_STALE_THRESHOLD = 0.05  # below this, IV is yfinance garbage from zero quotes
 IV_FALLBACK = 0.6  # typical for squeeze candidates; used only when IV looks broken
@@ -42,9 +58,9 @@ def _dte(expiry_ymd: str) -> int:
     return (exp - datetime.now(timezone.utc)).days
 
 
-def _score(contract: dict) -> float:
+def _score(contract: dict, prof: dict) -> float:
     dte = contract["dte"]
-    delta = contract.get("delta")
+    delta = abs(contract["delta"]) if contract.get("delta") is not None else None
     oi = contract["open_interest"] or 0
     volume = contract["volume"] or 0
     mid = contract["mid"]
@@ -55,16 +71,16 @@ def _score(contract: dict) -> float:
         return 0.0
 
     # DTE sweet spot — peak at 28
-    dte_score = max(0, 30 - abs(dte - 28) * 0.75) if DTE_MIN <= dte <= DTE_MAX else 0
+    dte_min, dte_max, dte_peak = prof["dte"]
+    dte_score = max(0, 30 - abs(dte - dte_peak) * 0.75) if dte_min <= dte <= dte_max else 0
 
-    # Delta target 0.30 — asymmetric yet meaningful
-    delta_score = max(0, 25 - abs(delta - 0.32) * 100)
+    delta_score = max(0, 25 - abs(delta - prof["delta"][2]) * 100)
 
     # Liquidity from OI
     liq_score = min(20, 5 + math.log10(max(oi, 1) / 50) * 8) if oi >= MIN_OI else 0
 
     # Spread tightness
-    spread_score = 20 * max(0, 1 - spread_pct / MAX_SPREAD_PCT) if spread_pct is not None else 0
+    spread_score = 20 * max(0, 1 - spread_pct / prof["max_spread"]) if spread_pct is not None else 0
 
     # Volume as secondary liquidity signal
     vol_score = min(10, math.log10(max(volume, 1) + 1) * 3)
@@ -78,7 +94,7 @@ def _score(contract: dict) -> float:
 
 def _rationale(contract: dict, spot: float) -> str:
     parts = []
-    pct_otm = (contract["strike"] / spot - 1) * 100
+    pct_otm = contract["pct_otm"] * 100
     if pct_otm < 0:
         parts.append(f"{abs(pct_otm):.0f}% ITM")
     elif pct_otm < 3:
@@ -101,8 +117,15 @@ def _rationale(contract: dict, spot: float) -> str:
     return " · ".join(parts)
 
 
-def recommend(ticker: str, top_n: int = 8, force_refresh: bool = False) -> dict[str, Any]:
-    cache_key = f"{ticker}_{top_n}"
+def recommend(
+    ticker: str, top_n: int = 8, force_refresh: bool = False, side: str = "call",
+    profile: str = "squeeze",
+) -> dict[str, Any]:
+    put = side == "put"
+    prof = PROFILES[profile]
+    dte_min, dte_max, _ = prof["dte"]
+    delta_min, delta_max, _ = prof["delta"]
+    cache_key = f"{ticker}_{side}_{profile}_{top_n}"
     if not force_refresh:
         cached = _cache.get("options_rec", cache_key, CACHE_TTL["options"])
         if cached:
@@ -138,16 +161,18 @@ def recommend(ticker: str, top_n: int = 8, force_refresh: bool = False) -> dict[
     max_gamma_strike = None
     try:
         chain0 = tk.option_chain(expiries[0])
-        near_mask = (chain0.calls["strike"] >= spot * 0.95) & (chain0.calls["strike"] <= spot * 1.20)
+        side0 = chain0.puts if put else chain0.calls
+        lo0, hi0 = (0.80, 1.05) if put else (0.95, 1.20)
+        near_mask = (side0["strike"] >= spot * lo0) & (side0["strike"] <= spot * hi0)
         if near_mask.any():
-            calls0 = chain0.calls[near_mask].copy()
+            calls0 = side0[near_mask].copy()
             if len(calls0):
                 max_gamma_strike = float(calls0.loc[calls0["openInterest"].idxmax(), "strike"])
     except Exception:
         pass
 
     candidates: list[dict] = []
-    expiries_in_range = [e for e in expiries if DTE_MIN <= _dte(e) <= DTE_MAX]
+    expiries_in_range = [e for e in expiries if dte_min <= _dte(e) <= dte_max]
     expiries_scanned: list[str] = list(expiries_in_range)
     any_chain_stale = False
 
@@ -170,12 +195,15 @@ def recommend(ticker: str, top_n: int = 8, force_refresh: bool = False) -> dict[
         if chain is None:
             continue
         dte = _dte(exp)
-        calls = chain.calls
+        calls = chain.puts if put else chain.calls  # the side being ranked
         if calls is None or calls.empty:
             continue
 
         # Filter to relevant strike range
-        mask = (calls["strike"] >= spot * 0.98) & (calls["strike"] <= spot * (1 + STRIKE_OTM_MAX))
+        lo, hi = prof["strikes"]
+        if put:
+            lo, hi = 2 - hi, 2 - lo
+        mask = (calls["strike"] >= spot * lo) & (calls["strike"] <= spot * hi)
         calls = calls.loc[mask].copy()
         if calls.empty:
             continue
@@ -220,19 +248,19 @@ def recommend(ticker: str, top_n: int = 8, force_refresh: bool = False) -> dict[
             else:
                 continue
 
-            if mid <= 0.05 or (spread_pct is not None and spread_pct > MAX_SPREAD_PCT):
+            if mid <= 0.05 or (spread_pct is not None and spread_pct > prof["max_spread"]):
                 continue
 
             # Greeks: when IV is garbage from zero-quote chain, use a sensible
             # fallback so the greeks aren't wildly wrong. Flag the contract.
             iv_is_stale = iv < IV_STALE_THRESHOLD
             iv_for_greeks = IV_FALLBACK if iv_is_stale else iv
-            greeks = bs_call(S=spot, K=strike, T=T, r=RISK_FREE_RATE, sigma=iv_for_greeks, q=q)
+            greeks = (bs_put if put else bs_call)(S=spot, K=strike, T=T, r=RISK_FREE_RATE, sigma=iv_for_greeks, q=q)
             delta = greeks["delta"] if greeks else None
             gamma = greeks["gamma"] if greeks else None
             theta = greeks["theta"] if greeks else None
 
-            if delta is None or delta < 0.10 or delta > 0.60:
+            if delta is None or not delta_min <= abs(delta) <= delta_max:
                 continue
 
             near_max_gamma = (
@@ -240,8 +268,10 @@ def recommend(ticker: str, top_n: int = 8, force_refresh: bool = False) -> dict[
                 and abs(strike - max_gamma_strike) / max(spot, 1) < 0.03
             )
 
+            breakeven = strike - mid if put else strike + mid
             contract = {
                 "ticker": ticker,
+                "side": side,
                 "expiry": exp,
                 "dte": dte,
                 "strike": strike,
@@ -257,14 +287,14 @@ def recommend(ticker: str, top_n: int = 8, force_refresh: bool = False) -> dict[
                 "delta": round(delta, 3),
                 "gamma": round(gamma, 4) if gamma else None,
                 "theta": round(theta, 3) if theta else None,
-                "breakeven": round(strike + mid, 2),
-                "breakeven_pct_from_spot": round((strike + mid) / spot - 1, 3),
+                "breakeven": round(breakeven, 2),
+                "breakeven_pct_from_spot": round(breakeven / spot - 1, 3),
                 "cost_per_contract": round(mid * 100, 2),
-                "pct_otm": round(strike / spot - 1, 3),
+                "pct_otm": round((1 - strike / spot) if put else (strike / spot - 1), 3),
                 "near_max_gamma": near_max_gamma,
                 "chain_stale": chain_stale,
             }
-            contract["score"] = _score(contract)
+            contract["score"] = _score(contract, prof)
             contract["rationale"] = _rationale(contract, spot)
             candidates.append(contract)
 
@@ -273,6 +303,7 @@ def recommend(ticker: str, top_n: int = 8, force_refresh: bool = False) -> dict[
 
     result = {
         "ticker": ticker,
+        "side": side,
         "spot": round(spot, 2),
         "as_of": datetime.now(timezone.utc).isoformat(),
         "risk_free_rate": RISK_FREE_RATE,
@@ -282,13 +313,13 @@ def recommend(ticker: str, top_n: int = 8, force_refresh: bool = False) -> dict[
         "recommendations": top,
         "stale_quotes": any_chain_stale,
         "filters": {
-            "dte_min": DTE_MIN,
-            "dte_max": DTE_MAX,
+            "dte_min": dte_min,
+            "dte_max": dte_max,
             "strike_otm_max": STRIKE_OTM_MAX,
             "min_open_interest": MIN_OI,
-            "max_spread_pct": MAX_SPREAD_PCT,
-            "delta_min": 0.10,
-            "delta_max": 0.60,
+            "max_spread_pct": prof["max_spread"],
+            "delta_min": delta_min,
+            "delta_max": delta_max,
         },
     }
     _cache.put("options_rec", cache_key, result)

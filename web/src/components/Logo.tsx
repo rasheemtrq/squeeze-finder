@@ -14,7 +14,7 @@ export function Logo({ ticker, size = 24 }: { ticker: string; size?: number }) {
   if (attempt >= urls.length) {
     return (
       <div
-        className="flex items-center justify-center rounded bg-white/[0.06] text-[var(--muted)] mono font-medium flex-shrink-0 ring-1 ring-[var(--border)]"
+        className="flex items-center justify-center rounded-full bg-white/[0.06] text-[var(--muted)] mono font-medium flex-shrink-0 ring-1 ring-[var(--border)]"
         style={{ width: size, height: size, fontSize: Math.max(10, size * 0.42) }}
       >
         {ticker[0]}
@@ -29,7 +29,7 @@ export function Logo({ ticker, size = 24 }: { ticker: string; size?: number }) {
       alt=""
       width={size}
       height={size}
-      className="rounded bg-white/[0.03] flex-shrink-0 ring-1 ring-[var(--border)] object-contain"
+      className="rounded-full bg-white/[0.03] flex-shrink-0 ring-1 ring-[var(--border)] object-contain"
       style={{ width: size, height: size }}
       onError={() => setAttempt((a) => a + 1)}
     />

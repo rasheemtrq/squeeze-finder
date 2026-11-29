@@ -39,16 +39,16 @@ function ContractRow({ c }: { c: ZeroDteContract }) {
     c.side === "call" ? "text-[var(--success-fg)]" : "text-[var(--danger-fg)]";
   return (
     <tr className="border-b border-[var(--border)] last:border-b-0 hover:bg-white/[0.02] transition-colors">
-      <td className="px-3 py-2.5 mono">
+      <td className="mono">
         <span className={dirColor}>{c.side.toUpperCase()}</span>
       </td>
-      <td className="px-3 py-2.5 mono tabular-nums text-right">
+      <td className="mono tabular-nums text-right">
         ${c.strike.toFixed(c.strike >= 100 ? 0 : 2)}
       </td>
-      <td className="px-3 py-2.5 mono tabular-nums text-right">
+      <td className="mono tabular-nums text-right">
         ${c.mid.toFixed(2)}
       </td>
-      <td className="px-3 py-2.5 mono tabular-nums text-right text-[var(--muted)]">
+      <td className="mono tabular-nums text-right text-[var(--muted)]">
         {c.delta.toFixed(2)}
       </td>
       <td className={`px-3 py-2.5 mono tabular-nums text-right ${probColor(c.p_2x)}`}>
@@ -60,29 +60,29 @@ function ContractRow({ c }: { c: ZeroDteContract }) {
       <td className={`px-3 py-2.5 mono tabular-nums text-right ${probColor(c.p_10x)}`}>
         {formatProb(c.p_10x)}
       </td>
-      <td className="px-3 py-2.5 mono tabular-nums text-right">
+      <td className="mono tabular-nums text-right">
         <div className="text-[var(--success-fg)]">{formatPrice(c.tp1_spot)}</div>
         <div className="text-[10px] text-[var(--muted)]">${c.tp1_price.toFixed(2)}</div>
       </td>
-      <td className="px-3 py-2.5 mono tabular-nums text-right">
+      <td className="mono tabular-nums text-right">
         <div className="text-[var(--success-fg)]">{formatPrice(c.tp2_spot)}</div>
         <div className="text-[10px] text-[var(--muted)]">${c.tp2_price.toFixed(2)}</div>
       </td>
-      <td className="px-3 py-2.5 mono tabular-nums text-right">
+      <td className="mono tabular-nums text-right">
         <div className="text-[var(--success-fg)]">{formatPrice(c.tp3_spot)}</div>
         <div className="text-[10px] text-[var(--muted)]">${c.tp3_price.toFixed(2)}</div>
       </td>
-      <td className="px-3 py-2.5 mono tabular-nums text-right">
+      <td className="mono tabular-nums text-right">
         <div className="text-[var(--danger-fg)]">{formatPrice(c.sl_spot)}</div>
         <div className="text-[10px] text-[var(--muted)]">${c.sl_price.toFixed(2)}</div>
       </td>
-      <td className="px-3 py-2.5 mono tabular-nums text-right text-[var(--muted)]">
+      <td className="mono tabular-nums text-right text-[var(--muted)]">
         {pct(c.expected_move_pct)}
       </td>
-      <td className="px-3 py-2.5 mono tabular-nums text-right text-[var(--muted)]">
+      <td className="mono tabular-nums text-right text-[var(--muted)]">
         {c.volume.toLocaleString()}
       </td>
-      <td className="px-3 py-2.5 mono tabular-nums text-right text-[var(--accent)]">
+      <td className="mono tabular-nums text-right text-[var(--accent)]">
         {c.score.toFixed(1)}
       </td>
     </tr>
@@ -95,7 +95,7 @@ export async function ZeroDteScreener() {
     data = await fetchZeroDte();
   } catch (e) {
     return (
-      <div className="rounded-md border border-[var(--danger)]/40 bg-[var(--danger)]/10 p-4 text-sm">
+      <div className="notification">
         <div className="text-[var(--danger-fg)] font-medium mb-1">screener failed</div>
         <div className="text-[var(--muted)] mono text-xs">{(e as Error).message}</div>
         <div className="text-[var(--muted)] text-xs mt-2">
@@ -170,23 +170,23 @@ export async function ZeroDteScreener() {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="data-table">
               <thead className="border-b border-[var(--border)]">
-                <tr className="text-[10px] mono uppercase tracking-wider text-[var(--muted)]">
-                  <th className="text-left font-normal px-3 py-2.5">side</th>
-                  <th className="text-right font-normal px-3 py-2.5">strike</th>
-                  <th className="text-right font-normal px-3 py-2.5">mid</th>
-                  <th className="text-right font-normal px-3 py-2.5">Δ</th>
-                  <th className="text-right font-normal px-3 py-2.5">p(2x)</th>
-                  <th className="text-right font-normal px-3 py-2.5">p(5x)</th>
-                  <th className="text-right font-normal px-3 py-2.5">p(10x)</th>
-                  <th className="text-right font-normal px-3 py-2.5">tp1 spot</th>
-                  <th className="text-right font-normal px-3 py-2.5">tp2 spot</th>
-                  <th className="text-right font-normal px-3 py-2.5">tp3 spot</th>
-                  <th className="text-right font-normal px-3 py-2.5">sl spot</th>
-                  <th className="text-right font-normal px-3 py-2.5">exp move</th>
-                  <th className="text-right font-normal px-3 py-2.5">vol</th>
-                  <th className="text-right font-normal px-3 py-2.5">score</th>
+                <tr>
+                  <th className="text-left">side</th>
+                  <th className="text-right">strike</th>
+                  <th className="text-right">mid</th>
+                  <th className="text-right">Δ</th>
+                  <th className="text-right">p(2x)</th>
+                  <th className="text-right">p(5x)</th>
+                  <th className="text-right">p(10x)</th>
+                  <th className="text-right">tp1 spot</th>
+                  <th className="text-right">tp2 spot</th>
+                  <th className="text-right">tp3 spot</th>
+                  <th className="text-right">sl spot</th>
+                  <th className="text-right">exp move</th>
+                  <th className="text-right">vol</th>
+                  <th className="text-right">score</th>
                 </tr>
               </thead>
               <tbody>

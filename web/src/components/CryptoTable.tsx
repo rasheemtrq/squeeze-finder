@@ -18,7 +18,7 @@ export async function CryptoTable({ limit = 25 }: { limit?: number }) {
     data = await fetchCryptoScan({ limit });
   } catch (e) {
     return (
-      <div className="rounded-md border border-[var(--danger)]/40 bg-[var(--danger)]/10 p-4 text-sm">
+      <div className="notification">
         <div className="text-[var(--danger-fg)] font-medium mb-1">crypto scan failed</div>
         <div className="text-[var(--muted)] mono text-xs">{(e as Error).message}</div>
         <div className="text-[var(--muted)] text-xs mt-2">
@@ -46,21 +46,21 @@ export async function CryptoTable({ limit = 25 }: { limit?: number }) {
         </div>
       </div>
 
-      <div className="rounded-md ring-border overflow-hidden bg-[var(--surface)]">
-        <table className="w-full text-sm">
+      <div className="rounded-md ring-border overflow-x-auto bg-[var(--surface)]">
+        <table className="data-table">
           <thead className="border-b border-[var(--border)] bg-[var(--surface-2)]">
-            <tr className="text-[10px] mono uppercase tracking-wider text-[var(--muted)]">
-              <th className="text-left font-normal px-3 py-2.5 w-10">#</th>
-              <th className="text-left font-normal px-3 py-2.5">pair</th>
-              <th className="text-right font-normal px-3 py-2.5">price</th>
-              <th className="text-right font-normal px-3 py-2.5">score</th>
-              <th className="text-right font-normal px-3 py-2.5">trend</th>
-              <th className="text-right font-normal px-3 py-2.5">brk</th>
-              <th className="text-right font-normal px-3 py-2.5">rs/btc</th>
-              <th className="text-right font-normal px-3 py-2.5">rvol</th>
-              <th className="text-left font-normal px-3 py-2.5">entry → stop → tp</th>
-              <th className="text-right font-normal px-3 py-2.5">R:R</th>
-              <th className="text-left font-normal px-3 py-2.5">flags</th>
+            <tr>
+              <th className="text-left w-10">#</th>
+              <th className="text-left">pair</th>
+              <th className="text-right">price</th>
+              <th className="text-right">score</th>
+              <th className="text-right">trend</th>
+              <th className="text-right">brk</th>
+              <th className="text-right">rs/btc</th>
+              <th className="text-right">rvol</th>
+              <th className="text-left">entry → stop → tp</th>
+              <th className="text-right">R:R</th>
+              <th className="text-left">flags</th>
             </tr>
           </thead>
           <tbody>
@@ -92,25 +92,25 @@ function Row({ r, index }: { r: CryptoResult; index: number }) {
   const flags = r.flags.filter((fl) => fl !== "asset:crypto");
   return (
     <tr className="border-b border-[var(--border)]/50 last:border-0 hover:bg-[var(--surface-2)]/50">
-      <td className="px-3 py-2.5 text-[var(--muted)] mono text-xs">{index + 1}</td>
-      <td className="px-3 py-2.5 font-medium mono">{r.ticker}</td>
-      <td className="px-3 py-2.5 text-right mono text-xs">{fmtPrice(r.price)}</td>
-      <td className="px-3 py-2.5 text-right mono tabular-nums font-medium" style={{ color: scoreColor(r.score) }}>
+      <td className="text-[var(--muted)] mono text-xs">{index + 1}</td>
+      <td className="font-medium mono">{r.ticker}</td>
+      <td className="text-right mono text-xs">{fmtPrice(r.price)}</td>
+      <td className="text-right mono tabular-nums font-medium" style={{ color: scoreColor(r.score) }}>
         {r.score.toFixed(0)}
       </td>
-      <td className="px-3 py-2.5 text-right mono text-xs text-[var(--muted)]">{f.trend.score.toFixed(0)}</td>
-      <td className="px-3 py-2.5 text-right mono text-xs text-[var(--muted)]">{f.breakout.score.toFixed(0)}</td>
-      <td className="px-3 py-2.5 text-right mono text-xs text-[var(--muted)]">{f.rs_vs_btc.score.toFixed(0)}</td>
-      <td className="px-3 py-2.5 text-right mono text-xs text-[var(--muted)]">
+      <td className="text-right mono text-xs text-[var(--muted)]">{f.trend.score.toFixed(0)}</td>
+      <td className="text-right mono text-xs text-[var(--muted)]">{f.breakout.score.toFixed(0)}</td>
+      <td className="text-right mono text-xs text-[var(--muted)]">{f.rs_vs_btc.score.toFixed(0)}</td>
+      <td className="text-right mono text-xs text-[var(--muted)]">
         {(f.breakout.rvol ?? 0).toFixed(1)}
       </td>
-      <td className="px-3 py-2.5 text-left mono text-xs">
+      <td className="text-left mono text-xs">
         <span>{fmtPrice(lv.entry)}</span>
         <span className="text-[var(--danger-fg)]"> → {fmtPrice(lv.stop)}</span>
         <span className="text-[#6ee787]"> → {fmtPrice(lv.tp)}</span>
       </td>
-      <td className="px-3 py-2.5 text-right mono text-xs tabular-nums">{(lv.rr ?? 0).toFixed(1)}</td>
-      <td className="px-3 py-2.5 text-left">
+      <td className="text-right mono text-xs tabular-nums">{(lv.rr ?? 0).toFixed(1)}</td>
+      <td className="text-left">
         <div className="flex flex-wrap gap-1">
           {flags.map((fl) => (
             <span

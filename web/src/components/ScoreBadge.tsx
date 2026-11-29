@@ -1,20 +1,9 @@
 import clsx from "clsx";
-import { scoreColor } from "@/lib/api";
 
-export function ScoreBadge({ score, size = "md" }: { score: number; size?: "sm" | "md" | "lg" }) {
-  const sizeClass = {
-    sm: "text-[11px] px-1.5 py-0.5 min-w-[32px]",
-    md: "text-xs px-2 py-0.5 min-w-[38px]",
-    lg: "text-sm px-2.5 py-1 min-w-[48px]",
-  }[size];
+export function ScoreBadge({ score }: { score: number; size?: "sm" | "md" | "lg" }) {
+  const tone = score >= 75 ? "tag-green" : score >= 60 ? "tag-yellow" : score >= 40 ? "" : "tag-outline";
   return (
-    <span
-      className={clsx(
-        "mono inline-flex items-center justify-center rounded border tabular-nums font-medium",
-        scoreColor(score),
-        sizeClass,
-      )}
-    >
+    <span className={clsx("tag mono min-w-9 justify-center font-medium", tone)}>
       {score.toFixed(0)}
     </span>
   );

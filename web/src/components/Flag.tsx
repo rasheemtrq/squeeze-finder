@@ -1,35 +1,30 @@
 import clsx from "clsx";
 
-const FLAG_STYLES: Record<string, string> = {
-  "options:gamma_setup": "border-[var(--success)]/50 text-[var(--success-fg)] bg-[var(--success)]/10",
-  "options:call_heavy": "border-[var(--warning)]/50 text-[var(--warning-fg)] bg-[var(--warning)]/10",
-  "options:thin_options": "border-[var(--border-strong)] text-[var(--muted)]",
-  "si:squeeze_setup": "border-[var(--success)]/50 text-[var(--success-fg)] bg-[var(--success)]/10",
-  "si:extreme_si": "border-[var(--success)]/50 text-[var(--success-fg)] bg-[var(--success)]/10",
-  "sentiment:hot": "border-[var(--warning)]/50 text-[var(--warning-fg)] bg-[var(--warning)]/10",
-  "sentiment:bearish_crowd": "border-[var(--danger)]/50 text-[var(--danger-fg)] bg-[var(--danger)]/10",
-  "ta:breakout_highvol": "border-[var(--success)]/50 text-[var(--success-fg)] bg-[var(--success)]/10",
-  "ta:breakout_lowvol": "border-[var(--warning)]/50 text-[var(--warning-fg)] bg-[var(--warning)]/10",
-  "ta:overextended": "border-[var(--danger)]/50 text-[var(--danger-fg)] bg-[var(--danger)]/10",
-  "ta:volume_spike": "border-[var(--warning)]/50 text-[var(--warning-fg)] bg-[var(--warning)]/10",
-  "catalyst:imminent": "border-[var(--success)]/50 text-[var(--success-fg)] bg-[var(--success)]/10",
-  "catalyst:near": "border-[var(--warning)]/50 text-[var(--warning-fg)] bg-[var(--warning)]/10",
-  "risk:illiquid": "border-[var(--danger)]/50 text-[var(--danger-fg)] bg-[var(--danger)]/10",
-  "risk:late_party": "border-[var(--danger)]/50 text-[var(--danger-fg)] bg-[var(--danger)]/10",
+const TONE: Record<string, string> = {
+  "options:gamma_setup": "tag-green",
+  "options:call_heavy": "tag-yellow",
+  "si:squeeze_setup": "tag-green",
+  "si:extreme_si": "tag-green",
+  "sentiment:hot": "tag-yellow",
+  "sentiment:bearish_crowd": "tag-red",
+  "ta:breakout_highvol": "tag-green",
+  "ta:breakout_lowvol": "tag-yellow",
+  "ta:overextended": "tag-red",
+  "ta:volume_spike": "tag-yellow",
+  "catalyst:imminent": "tag-green",
+  "catalyst:near": "tag-yellow",
+  "risk:illiquid": "tag-red",
+  "risk:late_party": "tag-red",
+  "iv:cheap": "tag-green",
+  "iv:rich": "tag-red",
+  "earnings:this_week": "tag-red",
+  "earnings:before_expiry": "tag-yellow",
+  "bearish:unproven": "tag-yellow",
 };
 
 export function Flag({ flag }: { flag: string }) {
-  const normalized = flag.includes("STALE") ? flag : flag;
-  const base = FLAG_STYLES[normalized] || "border-[var(--border-strong)] text-[var(--muted)]";
-  const stale = flag.includes("STALE");
   return (
-    <span
-      className={clsx(
-        "mono inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] tabular-nums",
-        base,
-        stale && "italic",
-      )}
-    >
+    <span className={clsx("tag", TONE[flag] ?? "tag-outline", flag.includes("STALE") && "italic")}>
       {flag}
     </span>
   );

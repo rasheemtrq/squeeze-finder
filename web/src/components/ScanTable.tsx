@@ -13,7 +13,7 @@ export async function ScanTable({
     data = await fetchScan({ limit, sort_by });
   } catch (e) {
     return (
-      <div className="rounded-md border border-[var(--danger)]/40 bg-[var(--danger)]/10 p-4 text-sm">
+      <div className="notification">
         <div className="text-[var(--danger-fg)] font-medium mb-1">scan failed</div>
         <div className="text-[var(--muted)] mono text-xs">{(e as Error).message}</div>
         <div className="text-[var(--muted)] text-xs mt-2">
@@ -55,41 +55,43 @@ export async function ScanTable({
         </div>
       </div>
 
-      <div className="rounded-md ring-border overflow-hidden bg-[var(--surface)]">
-        <table className="w-full text-sm">
+      <div className="rounded-md ring-border overflow-x-auto bg-[var(--surface)]">
+        <table className="data-table dense">
           <thead className="border-b border-[var(--border)] bg-[var(--surface-2)]">
-            <tr className="text-[10px] mono uppercase tracking-wider text-[var(--muted)]">
-              <th className="text-left font-normal px-3 py-2.5 w-10">#</th>
-              <th className="text-left font-normal px-3 py-2.5">ticker</th>
-              <th className="text-right font-normal px-3 py-2.5">price</th>
-              <th className="text-right font-normal px-3 py-2.5">mcap</th>
+            <tr>
+              <th className="text-left w-10">#</th>
+              <th className="text-left">ticker</th>
+              <th className="text-right">price</th>
+              <th className="text-right">mcap</th>
               <th
-                className="text-right font-normal px-3 py-2.5"
+                className="text-right"
                 title="relative volume — today's volume vs the name's 20-day average. >1 = trading heavier than usual."
               >
                 rvol
               </th>
-              <th className="text-right font-normal px-3 py-2.5">score</th>
+              <th className="text-right">score</th>
               <th
-                className="text-right font-normal px-3 py-2.5"
+                className="text-right"
                 title="multiplicative squeeze pressure (lending × gamma × social, geometric mean). all three must fire."
               >
                 pressure
               </th>
-              <th className="text-left font-normal px-3 py-2.5 w-[120px]">sent</th>
-              <th className="text-left font-normal px-3 py-2.5 w-[120px]">opts</th>
-              <th className="text-left font-normal px-3 py-2.5 w-[120px]">si</th>
-              <th className="text-left font-normal px-3 py-2.5 w-[120px]">ta</th>
-              <th className="text-left font-normal px-3 py-2.5 w-[120px]">cat</th>
-              <th className="text-left font-normal px-3 py-2.5">flags</th>
-              <th className="text-left font-normal px-3 py-2.5 w-[80px]">take</th>
+              <th className="text-left w-[80px]">sent</th>
+              <th className="text-left w-[80px]">opts</th>
+              <th className="text-left w-[80px]">si</th>
+              <th className="text-left w-[80px]">ta</th>
+              <th className="text-left w-[80px]">cat</th>
+              <th className="text-left">event</th>
+              <th className="text-right">ftd</th>
+              <th className="text-left">flags</th>
+              <th className="text-left w-[80px]">take</th>
               <th className="w-8" />
             </tr>
           </thead>
           <tbody>
             {results.length === 0 && (
               <tr>
-                <td colSpan={15} className="px-3 py-12 text-center text-sm text-[var(--muted)]">
+                <td colSpan={17} className="py-12 text-center text-sm text-[var(--muted)]">
                   no results — try lowering min_score or the volume gate (min_rvol)
                 </td>
               </tr>

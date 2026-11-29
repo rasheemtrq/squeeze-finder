@@ -22,7 +22,8 @@ URL = "https://openrouter.ai/api/v1/chat/completions"
 
 # Tried in order for every narrative call; the first that returns valid JSON
 # wins. Configurable via the OPENROUTER_MODELS env var (see src/config.py).
-MODELS = OPENROUTER_MODELS
+# Two passes over the chain: free models 429 or come back empty intermittently.
+MODELS = OPENROUTER_MODELS * 2
 
 SYSTEM = (
     "You are a terse equity analyst. Given a JSON facts block about a potential "
@@ -94,7 +95,7 @@ def _call(model: str, facts_json: str, timeout: float = 45) -> dict | None:
                 {"role": "user", "content": facts_json},
             ],
             "temperature": 0.4,
-            "max_tokens": 600,
+            "max_tokens": 2500,  # fallback models reason first; 600 truncated the JSON
             "response_format": {"type": "json_object"},
         },
         timeout=timeout,
@@ -181,7 +182,7 @@ def _call_zero_dte(model: str, facts_json: str, timeout: float = 45) -> dict | N
                 {"role": "user", "content": facts_json},
             ],
             "temperature": 0.4,
-            "max_tokens": 700,
+            "max_tokens": 2500,
             "response_format": {"type": "json_object"},
         },
         timeout=timeout,
@@ -270,7 +271,7 @@ def _call_quicktake(model: str, facts_json: str, timeout: float = 25) -> dict | 
                 {"role": "user", "content": facts_json},
             ],
             "temperature": 0.3,
-            "max_tokens": 120,
+            "max_tokens": 1500,
             "response_format": {"type": "json_object"},
         },
         timeout=timeout,

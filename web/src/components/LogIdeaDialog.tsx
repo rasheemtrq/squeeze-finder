@@ -41,7 +41,7 @@ export function LogIdeaDialog({ ticker }: { ticker: TickerResult }) {
     <>
       <button
         onClick={() => setOpen(true)}
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm bg-[var(--foreground)] text-[var(--background)] hover:bg-white/90 transition-colors font-medium"
+        className="btn btn-primary"
       >
         <Plus className="w-3.5 h-3.5" />
         log idea
@@ -129,7 +129,7 @@ export function LogIdeaDialog({ ticker }: { ticker: TickerResult }) {
               <button
                 onClick={() => setOpen(false)}
                 disabled={submitting}
-                className="px-3 py-1.5 rounded-md text-sm text-[var(--muted)] hover:text-white transition-colors"
+                className="btn btn-ghost"
               >
                 cancel
               </button>
@@ -141,7 +141,7 @@ export function LogIdeaDialog({ ticker }: { ticker: TickerResult }) {
                   !invalidation.trim() ||
                   (requiresForce && !force)
                 }
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm bg-[var(--foreground)] text-[var(--background)] font-medium disabled:opacity-40 disabled:cursor-not-allowed"
+                className="btn btn-primary disabled:cursor-not-allowed"
               >
                 {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 open idea

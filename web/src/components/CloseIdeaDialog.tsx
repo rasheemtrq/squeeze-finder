@@ -98,14 +98,14 @@ export function CloseIdeaDialog({ ideaId, open, onClose }: {
           <button
             onClick={onClose}
             disabled={submitting}
-            className="px-3 py-1.5 rounded-md text-sm text-[var(--muted)] hover:text-white"
+            className="btn btn-ghost"
           >
             cancel
           </button>
           <button
             onClick={submit}
             disabled={submitting}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm bg-[var(--foreground)] text-[var(--background)] font-medium disabled:opacity-40"
+            className="btn btn-primary"
           >
             {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             close

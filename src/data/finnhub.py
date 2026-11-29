@@ -85,12 +85,15 @@ def fetch_profile(ticker: str) -> dict | None:
         data = _get("/stock/profile2", {"symbol": ticker})
         if not data or "ticker" not in data:
             return None
+        # Finnhub reports market cap and shares outstanding in MILLIONS; every
+        # consumer (float buckets, illiquid gate, FTD ratio) expects raw units.
+        mcap, shares = ((data.get(k) or 0) * 1e6 or None for k in ("marketCapitalization", "shareOutstanding"))
         return {
             "ticker": ticker,
             "name": data.get("name"),
-            "market_cap": data.get("marketCapitalization"),
-            "shares_outstanding": data.get("shareOutstanding"),
-            "float_shares": data.get("shareOutstanding"),  # best available proxy
+            "market_cap": mcap,
+            "shares_outstanding": shares,
+            "float_shares": shares,  # best available proxy
             "country": data.get("country"),
             "currency": data.get("currency"),
             "exchange": data.get("exchange"),

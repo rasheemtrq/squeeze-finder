@@ -1,20 +1,21 @@
 @import "tailwindcss";
 
 :root {
-  --background: #000000;
-  --foreground: #ededed;
-  --muted: #8f8f8f;
-  --border: #1f1f1f;
-  --border-strong: #2e2e2e;
-  --surface: #0a0a0a;
-  --surface-2: #121212;
-  --accent: #0070f3;
-  --success: #0f7a36;
-  --success-fg: #6ee787;
-  --warning: #7a5e0f;
-  --warning-fg: #f5d16e;
-  --danger: #7a0f1f;
-  --danger-fg: #f56e7d;
+  /* wallet-style dark theme: near-black canvas, soft raised cards, blue accent */
+  --background: #0a0b0d;
+  --foreground: #ffffff;
+  --muted: #8a919e;
+  --border: #1e2025;
+  --border-strong: #32353d;
+  --surface: #141519;
+  --surface-2: #1e2025;
+  --accent: #3773f5;
+  --success: #098551;
+  --success-fg: #27c98b;
+  --warning: #8a6100;
+  --warning-fg: #f4c657;
+  --danger: #a8232f;
+  --danger-fg: #f0616d;
 }
 
 @theme inline {
@@ -34,6 +35,9 @@
   --color-danger-fg: var(--danger-fg);
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+  --radius-sm: 0.5rem;
+  --radius-md: 1rem;
+  --radius-lg: 1.25rem;
 }
 
 html, body {
@@ -71,18 +75,273 @@ body {
   background: #3a3a3a;
 }
 
+/* data text: same sans as the rest, with tabular figures so columns align */
 .mono {
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
-  font-feature-settings: "zero", "ss01";
+  font-variant-numeric: tabular-nums;
 }
 
-/* subtle top-fade gradient on main surfaces */
 .surface-fade {
-  background:
-    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(120, 120, 120, 0.08), transparent 60%),
-    var(--background);
+  background: var(--background);
 }
 
 .ring-border {
   box-shadow: inset 0 0 0 1px var(--border);
+}
+
+/* ------------------------------------------------------------------------
+   Components. Structure, sizing and states follow the IBM Carbon Design System
+   (v11, productive, dark layering: background > surface > surface-2). Colors
+   and type are this app's own tokens, and shapes are rounded, not Carbon's
+   square corners. Unlayered on purpose so these win over
+   utility classes and each spec lives in one place.
+   ------------------------------------------------------------------------ */
+
+:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 2px;
+}
+
+/* UI shell header: 48px bar, pill links, filled pill for the current page */
+.shell-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  height: 3rem;
+  border-bottom: 1px solid var(--border-strong);
+  background: var(--background);
+
+  nav {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    height: 100%;
+    overflow-x: auto;
+  }
+
+  a {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    height: 2rem;
+    padding: 0 0.875rem;
+    border-radius: 999px;
+    font-size: 0.875rem;
+    color: var(--muted);
+    transition: background-color 70ms, color 70ms;
+
+    &:hover {
+      background: var(--surface-2);
+      color: var(--foreground);
+    }
+
+    &[aria-current="page"] {
+      background: var(--surface-2);
+      color: var(--foreground);
+    }
+  }
+}
+
+/* Data table, md rows: 40px, 12px cell padding, header on the accent layer */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  line-height: 1.125rem;
+
+  th {
+    height: 2.5rem;
+    padding: 0 0.75rem;
+    background: var(--surface-2);
+    color: var(--foreground);
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    white-space: nowrap;
+
+    &::first-letter {
+      text-transform: uppercase;
+    }
+
+    &[aria-sort] {
+      cursor: pointer;
+      user-select: none;
+
+      &:hover {
+        background: var(--border-strong);
+      }
+    }
+  }
+
+  td {
+    height: 2.5rem;
+    padding: 0.375rem 0.75rem;
+  }
+
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background-color 70ms;
+
+    &:hover {
+      background: var(--surface-2);
+    }
+  }
+
+  /* many-column tables: tighter gutters so they fit without sideways scroll */
+  &.dense :is(th, td) {
+    padding-inline: 0.5rem;
+  }
+}
+
+/* Table header block: title + description above the toolbar */
+.table-header {
+  padding: 1rem 1rem 1.5rem;
+  background: var(--surface);
+
+  h2 {
+    font-size: 1.25rem;
+    line-height: 1.75rem;
+  }
+
+  p {
+    max-width: 44rem;
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+}
+
+/* Content switcher: pill track, selected segment = inverse layer */
+.switcher {
+  display: inline-flex;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: var(--surface-2);
+
+  button {
+    height: 2rem;
+    min-width: 5.5rem;
+    padding: 0 1rem;
+    border-radius: 999px;
+    font-size: 0.875rem;
+    color: var(--muted);
+    transition: background-color 70ms, color 70ms;
+
+    &:hover {
+      color: var(--foreground);
+    }
+
+    &[aria-selected="true"] {
+      background: var(--foreground);
+      color: var(--background);
+    }
+  }
+}
+
+/* Tag: 24px pill, label-01 */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  height: 1.5rem;
+  padding: 0 0.5rem;
+  border-radius: 1rem;
+  background: var(--border-strong);
+  color: var(--foreground);
+  font-size: 0.75rem;
+  line-height: 1;
+  white-space: nowrap;
+
+  &.tag-green {
+    background: color-mix(in srgb, var(--success) 35%, transparent);
+    color: var(--success-fg);
+  }
+
+  &.tag-red {
+    background: color-mix(in srgb, var(--danger) 35%, transparent);
+    color: var(--danger-fg);
+  }
+
+  &.tag-yellow {
+    background: color-mix(in srgb, var(--warning) 35%, transparent);
+    color: var(--warning-fg);
+  }
+
+  &.tag-outline {
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--border-strong);
+  }
+}
+
+/* The number a play can make: the one figure per row that should catch the eye */
+.profit {
+  color: var(--success-fg);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+/* Button: md 40px, sm 32px; primary / tertiary / ghost */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.5rem;
+  padding: 0 1.25rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  transition: background-color 70ms, color 70ms, border-color 70ms;
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  &.btn-sm {
+    height: 2rem;
+    padding: 0 0.75rem;
+  }
+
+  &.btn-primary {
+    background: var(--accent);
+    color: var(--foreground);
+
+    &:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--accent) 85%, black);
+    }
+  }
+
+  &.btn-tertiary {
+    border-color: var(--accent);
+    color: var(--accent);
+
+    &:hover:not(:disabled) {
+      background: var(--accent);
+      color: var(--foreground);
+    }
+  }
+
+  &.btn-ghost {
+    color: var(--accent);
+
+    &:hover:not(:disabled) {
+      background: var(--surface-2);
+    }
+  }
+}
+
+/* Inline notification (error): layer background, status-colored outline */
+.notification {
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--danger-fg);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  font-size: 0.875rem;
+}
+
+/* Text fields: field layer, rounded */
+input:not([type="checkbox"], [type="radio"], [type="range"]),
+select,
+textarea {
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
 }

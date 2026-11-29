@@ -70,7 +70,7 @@ export function PriceChart({ symbol }: { symbol: string }) {
 
     const chart = createChart(containerRef.current, {
       width: containerRef.current.clientWidth,
-      height: 380,
+      height: containerRef.current.clientHeight,
       layout: {
         background: { color: VERCEL.bg },
         textColor: VERCEL.text,
@@ -187,7 +187,10 @@ export function PriceChart({ symbol }: { symbol: string }) {
 
     const ro = new ResizeObserver(() => {
       if (containerRef.current && chartRef.current) {
-        chartRef.current.applyOptions({ width: containerRef.current.clientWidth });
+        chartRef.current.applyOptions({
+          width: containerRef.current.clientWidth,
+          height: containerRef.current.clientHeight,
+        });
       }
     });
     ro.observe(containerRef.current);
@@ -202,7 +205,7 @@ export function PriceChart({ symbol }: { symbol: string }) {
   const l = data?.levels;
 
   return (
-    <div className="rounded-md ring-border bg-[var(--surface)] overflow-hidden">
+    <div className="flex h-full w-full flex-col rounded-md ring-border bg-[var(--surface)] overflow-hidden">
       <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--border)]">
         <div className="flex items-center gap-2">
           <TrendingUp className="w-3.5 h-3.5 text-[var(--muted)]" />
@@ -242,22 +245,23 @@ export function PriceChart({ symbol }: { symbol: string }) {
         </div>
       </div>
 
-      <div className="relative">
+      {/* fills whatever height the row gives the card; the chart tracks it */}
+      <div className="relative min-h-[260px] flex-1">
         {loading && (
-          <div className="h-[380px] flex items-center justify-center">
+          <div className="h-[260px] flex items-center justify-center">
             <div className="text-[10px] mono text-[var(--muted)] animate-pulse">
               loading price data...
             </div>
           </div>
         )}
         {error && (
-          <div className="h-[380px] flex flex-col items-center justify-center gap-1">
+          <div className="h-[260px] flex flex-col items-center justify-center gap-1">
             <div className="text-sm text-[var(--danger-fg)]">chart unavailable</div>
             <div className="text-[10px] mono text-[var(--muted)]">{error}</div>
           </div>
         )}
         {!loading && !error && data && (
-          <div ref={containerRef} className="w-full" style={{ height: 380 }} />
+          <div ref={containerRef} className="absolute inset-0" />
         )}
       </div>
 

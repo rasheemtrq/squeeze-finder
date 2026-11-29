@@ -174,14 +174,20 @@ def _parse_form4_xml(xml_text: str) -> dict | None:
 
 
 def _fetch_one_form4(filing: dict) -> dict | None:
+    # A filed Form 4 never changes, so cache each one for good: after the first
+    # pass a daily refresh only downloads filings that are actually new (this
+    # was 8-16 s per ticker and most of a cold swing scan).
+    cached = _cache.get("form4", filing["accno"], 10 * 365 * 86400)
+    if cached is not None:
+        return cached or None
     try:
         text = _http_get(filing["url"], timeout=10).text
     except Exception:
         return None
     parsed = _parse_form4_xml(text)
-    if not parsed:
-        return None
-    return {**parsed, "filing_date": filing["filing_date"], "accno": filing["accno"]}
+    out = {**parsed, "filing_date": filing["filing_date"], "accno": filing["accno"]} if parsed else {}
+    _cache.put("form4", filing["accno"], out)
+    return out or None
 
 
 def fetch(ticker: str, lookback_days: int = LOOKBACK_DAYS_DEFAULT, force_refresh: bool = False) -> dict:
