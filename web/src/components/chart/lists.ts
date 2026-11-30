@@ -6,6 +6,7 @@ import {
 
 export type ListRow = {
   label: string;
+  price?: number | null;
   pick?: string; // symbol to load in the chart; rows without one are not clickable
   tag?: string;
   tone?: "green" | "red" | "yellow";
@@ -19,6 +20,8 @@ export type ListSource = {
 };
 
 const score = (n: number) => n.toFixed(0);
+export const fmtPrice = (n: number) =>
+  `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: n < 1 ? 4 : 2 })}`;
 const usd = (n: number) => (n >= 1e9 ? `$${(n / 1e9).toFixed(1)}B` : `$${(n / 1e6).toFixed(0)}M`);
 const ZERO_DTE_PARKED: Record<string, string> = {
   closed: "Parked: the market is closed.",
@@ -33,7 +36,7 @@ export const LISTS: ListSource[] = [
     key: "options", label: "Options", href: "/options",
     load: async () => ({
       rows: (await fetchOptionsScan(30)).results.map((p) => ({
-        label: p.ticker, pick: p.ticker, tag: p.side, tone: p.side === "call" ? "green" : "red", value: score(p.score),
+        label: p.ticker, price: p.spot, pick: p.ticker, tag: p.side, tone: p.side === "call" ? "green" : "red", value: score(p.score),
       })),
     }),
   },
@@ -46,7 +49,7 @@ export const LISTS: ListSource[] = [
         rows: d.results.map((r) => {
           const best = [...r.calls, ...r.puts].sort((a, b) => b.score - a.score)[0];
           return {
-            label: r.ticker, pick: r.ticker,
+            label: r.ticker, price: r.spot, pick: r.ticker,
             ...(best && { tag: `${best.strike} ${best.side}`, tone: best.side === "call" ? "green" : "red", value: score(best.score) }),
           } as ListRow;
         }),
@@ -56,7 +59,7 @@ export const LISTS: ListSource[] = [
   {
     key: "swings", label: "Swings", href: "/swings",
     load: async () => ({
-      rows: (await fetchSwingScan({ limit: 25 })).results.map((r) => ({ label: r.ticker, pick: r.ticker, value: score(r.score) })),
+      rows: (await fetchSwingScan({ limit: 25 })).results.map((r) => ({ label: r.ticker, price: r.price, pick: r.ticker, value: score(r.score) })),
     }),
   },
   {
@@ -66,7 +69,7 @@ export const LISTS: ListSource[] = [
       return {
         // the scan only lists names trading on unusually heavy volume
         note: d.results.length ? undefined : `None of the ${d.scored} names is above ${d.min_rvol}× its normal volume.`,
-        rows: d.results.map((r) => ({ label: r.ticker, pick: r.ticker, value: score(r.score) })),
+        rows: d.results.map((r) => ({ label: r.ticker, price: r.price, pick: r.ticker, value: score(r.score) })),
       };
     },
   },
@@ -74,7 +77,7 @@ export const LISTS: ListSource[] = [
     key: "big-fish", label: "Big fish", href: "/big-fish",
     load: async () => ({
       rows: (await fetchBigFish({ top: 30 })).rows.map((r) => ({
-        label: r.symbol, pick: r.symbol, value: usd(r.dollar_volume),
+        label: r.symbol, price: r.price, pick: r.symbol, value: usd(r.dollar_volume),
         tag: `${r.change_pct >= 0 ? "+" : ""}${r.change_pct.toFixed(1)}%`, tone: r.change_pct >= 0 ? "green" : "red",
       })),
     }),
@@ -82,7 +85,7 @@ export const LISTS: ListSource[] = [
   {
     key: "crypto", label: "Crypto", href: "/crypto",
     load: async () => ({
-      rows: (await fetchCryptoScan({ limit: 25 })).results.map((r) => ({ label: r.ticker, pick: r.yf_symbol, value: score(r.score) })),
+      rows: (await fetchCryptoScan({ limit: 25 })).results.map((r) => ({ label: r.ticker, price: r.price, pick: r.yf_symbol, value: score(r.score) })),
     }),
   },
   {

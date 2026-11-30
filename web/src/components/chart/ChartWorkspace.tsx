@@ -7,7 +7,7 @@ import clsx from "clsx";
 import { Columns2, Copy, Grid2x2, Link2, PanelRight, Plus, Square, Star, X } from "lucide-react";
 import { fetchOptions, type OptionsRec } from "@/lib/api";
 import { fetchSetup, isCrypto, SURGES, type SetupDay, type SetupState } from "@/lib/chartDatafeed";
-import { LISTS, type ListRow } from "./lists";
+import { fmtPrice, LISTS, type ListRow } from "./lists";
 import { Logo } from "@/components/Logo";
 import { lookKey, TVChart } from "./TVChart";
 
@@ -443,7 +443,10 @@ function Lists({
   const name = (r: ListRow) => (
     <span className="flex items-center gap-3 min-w-0">
       <Logo ticker={r.label.split("/")[0]} size={28} />
-      <span className="font-medium truncate">{r.label}</span>
+      <span className="flex flex-col items-start min-w-0 leading-tight">
+        <span className="font-medium truncate">{r.label}</span>
+        {r.price != null && <span className="text-xs text-[var(--muted)] tabular-nums">{fmtPrice(r.price)}</span>}
+      </span>
     </span>
   );
   const row = (r: ListRow, i: number, right: React.ReactNode) => (
