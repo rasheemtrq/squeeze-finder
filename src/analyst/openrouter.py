@@ -124,24 +124,24 @@ def _validate(obj: Any) -> dict | None:
 def generate_narrative(facts: dict) -> dict:
     """Generate the squeeze narrative via the configured OpenRouter model chain."""
     facts_json = json.dumps(facts, default=str, indent=2)
-    last_error = None
+    errors = []
 
     for model in MODELS:
         try:
             raw = _call(model, facts_json)
         except httpx.HTTPStatusError as e:
-            last_error = f"{model}: http {e.response.status_code} {e.response.text[:200]}"
+            errors.append(f"{model}: http {e.response.status_code}")
             continue
         except Exception as e:
-            last_error = f"{model}: {e}"
+            errors.append(f"{model}: {type(e).__name__}")
             continue
 
         validated = _validate(raw)
         if validated:
             return {**validated, "model_used": model}
-        last_error = f"{model}: invalid response shape"
+        errors.append(f"{model}: invalid response shape")
 
-    raise OpenRouterError(f"narrative generation failed; last: {last_error}")
+    raise OpenRouterError("narrative generation failed: " + "; ".join(errors))
 
 
 SYSTEM_ZERO_DTE = (

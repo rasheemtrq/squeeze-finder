@@ -52,6 +52,18 @@ function fmtMultiple(roi: number): string {
   return `${(roi * 100).toFixed(0)}%`;
 }
 
+// Stock moves by expiry shown in the cards and table (fractions of today's price).
+const SCENARIOS = [0, 0.25, 0.5, 1];
+
+function scenarioLabel(m: number, spot: number): string {
+  const px = `$${(spot * (1 + m)).toFixed(2)}`;
+  return m === 0 ? `${px} (unchanged)` : `${px} (+${(m * 100).toFixed(0)}%)`;
+}
+
+function fmtExpiry(iso: string): string {
+  return new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
 const CAPITAL_KEY = "squeeze-finder:capital";
 
 export function OptionsRecommendations({ symbol }: { symbol: string }) {
@@ -196,18 +208,15 @@ export function OptionsRecommendations({ symbol }: { symbol: string }) {
                       <th className="text-right">IV</th>
                       <th className="text-right">OI</th>
                       <th className="text-right">BE</th>
-                      <th className="text-right">@2×</th>
-                      <th className="text-right">@5×</th>
-                      <th className="text-right">@10×</th>
+                      {SCENARIOS.slice(1).map((m) => (
+                        <th key={m} className="text-right">@+{(m * 100).toFixed(0)}%</th>
+                      ))}
                       <th className="text-right">score</th>
                     </tr>
                   </thead>
                   <tbody>
                     {data.recommendations.map((c, i) => {
                       const s = computeSizing(c, capital);
-                      const p2 = s.pnl(data.spot * 2);
-                      const p5 = s.pnl(data.spot * 5);
-                      const p10 = s.pnl(data.spot * 10);
                       return (
                         <tr
                           key={`${c.expiry}-${c.strike}`}
@@ -263,9 +272,9 @@ export function OptionsRecommendations({ symbol }: { symbol: string }) {
                           <td className="mono tabular-nums text-right">
                             ${c.breakeven.toFixed(2)}
                           </td>
-                          <PnLCell p={p2} />
-                          <PnLCell p={p5} />
-                          <PnLCell p={p10} />
+                          {SCENARIOS.slice(1).map((m) => (
+                            <PnLCell key={m} p={s.pnl(data.spot * (1 + m))} />
+                          ))}
                           <td className="mono tabular-nums text-right font-medium">
                             {c.score.toFixed(0)}
                           </td>
@@ -280,8 +289,8 @@ export function OptionsRecommendations({ symbol }: { symbol: string }) {
                 <div className="flex items-start gap-1.5">
                   <Info className="w-3 h-3 mt-0.5 flex-shrink-0" />
                   <div>
-                    <span className="text-white">@2×/@5×/@10×</span> = intrinsic profit if spot hits
-                    that multiple <em>at expiry</em>. If hit earlier, real value is typically higher
+                    <span className="text-white">@+25%/+50%/+100%</span> = profit if the stock is up
+                    that much <em>at expiry</em>. If hit earlier, real value is typically higher
                     due to remaining time value and IV expansion during squeezes. Max loss = premium
                     paid = <span className="text-white">${capital.toLocaleString()}</span> (or less
                     if cost &lt; capital). Greeks via Black-Scholes; prices are yfinance mid — verify
@@ -326,10 +335,10 @@ function RecommendationCards({
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-0 border-b border-[var(--border)]">
       {contracts.slice(0, 3).map((c, i) => {
-        const s = computeSizing(c, capital);
-        const p2 = s.pnl(spot * 2);
-        const p5 = s.pnl(spot * 5);
-        const p10 = s.pnl(spot * 10);
+        const overBudget = c.cost_per_contract > capital;
+        // Over budget: show what one contract would do instead of "0 for $0".
+        const s = computeSizing(c, overBudget ? c.cost_per_contract : capital);
+        const exp = fmtExpiry(c.expiry);
         return (
           <div
             key={`${c.expiry}-${c.strike}`}
@@ -341,81 +350,59 @@ function RecommendationCards({
           >
             <div className="flex items-center justify-between">
               <div className="text-[10px] mono uppercase tracking-wider text-[var(--muted)]">
-                {i === 0 ? "top pick" : "alt"}
+                {i === 0 ? "top pick" : `option ${i + 1}`}
               </div>
               <div className="mono text-[10px] text-[var(--muted)]">score {c.score.toFixed(0)}</div>
             </div>
 
             <div>
               <div className="mono text-base font-medium tabular-nums">
-                {c.ticker} ${c.strike.toFixed(2)} C
+                {c.ticker} ${c.strike.toFixed(2)} call
               </div>
               <div className="mono text-[11px] text-[var(--muted)]">
-                exp {c.expiry} · {c.dte}d · {c.rationale.split(" · ").slice(0, 2).join(" · ")}
+                expires {exp} · {c.dte} days left
               </div>
             </div>
 
-            <div className="flex gap-4 items-baseline">
-              <div>
-                <div className="text-[10px] mono uppercase text-[var(--muted)]">premium</div>
-                <div className="mono text-xl tabular-nums">${c.mid.toFixed(2)}</div>
-              </div>
-              <div>
-                <div className="text-[10px] mono uppercase text-[var(--muted)]">per ct</div>
-                <div className="mono text-xl tabular-nums">${c.cost_per_contract.toFixed(0)}</div>
-              </div>
+            <div className="text-[11px] mono leading-relaxed">
+              <span className="text-[var(--muted)]">Profits if {c.ticker} closes above </span>
+              <span className="font-medium">${c.breakeven.toFixed(2)}</span>
+              <span className="text-[var(--muted)]"> on {exp}: a </span>
+              <span className="font-medium">
+                {(c.breakeven_pct_from_spot * 100).toFixed(1)}% rise
+              </span>
+              <span className="text-[var(--muted)]"> from ${spot.toFixed(2)} today.</span>
             </div>
 
-            <div className="pt-2 border-t border-[var(--border)] space-y-1 text-[11px] mono">
-              <div className="flex justify-between">
-                <span className="text-[var(--muted)]">contracts to buy</span>
-                <span className="tabular-nums font-medium">
-                  {s.contracts} for {fmtMoney(s.actualCost)}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[var(--muted)]">max loss</span>
-                <span className="tabular-nums text-[var(--danger-fg)]">
-                  {fmtMoney(s.maxLoss)}
-                </span>
-              </div>
-              {s.unused > 0.5 && (
-                <div className="flex justify-between text-[10px] opacity-70">
-                  <span className="text-[var(--muted)]">unused cash</span>
-                  <span className="tabular-nums">{fmtMoney(s.unused)}</span>
+            <div className="pt-2 border-t border-[var(--border)] flex justify-between items-end">
+              <div>
+                <div className="text-[10px] mono uppercase text-[var(--muted)]">you pay</div>
+                <div className="mono text-xl tabular-nums">{fmtMoney(s.actualCost)}</div>
+                <div className="mono text-[10px] text-[var(--muted)]">
+                  {s.contracts} contract{s.contracts === 1 ? "" : "s"} × ${c.mid.toFixed(2)} × 100
                 </div>
-              )}
+              </div>
+              <div className="text-right">
+                <div className="text-[10px] mono uppercase text-[var(--muted)]">most you can lose</div>
+                <div className="mono text-xl tabular-nums text-[var(--danger-fg)]">
+                  {fmtMoney(s.maxLoss)}
+                </div>
+                <div className="mono text-[10px] text-[var(--muted)]">
+                  {overBudget
+                    ? `over your $${capital.toLocaleString()} budget`
+                    : `${fmtMoney(s.unused)} of budget left`}
+                </div>
+              </div>
             </div>
 
             <div className="pt-2 border-t border-[var(--border)] space-y-1">
               <div className="text-[10px] mono uppercase tracking-wider text-[var(--muted)]">
-                if spot hits (at expiry)
+                if {c.ticker} is at… on {exp}
               </div>
-              <Row
-                label={`2× · $${(spot * 2).toFixed(2)}`}
-                profit={p2.profit}
-                roi={p2.roi}
-              />
-              <Row
-                label={`5× · $${(spot * 5).toFixed(2)}`}
-                profit={p5.profit}
-                roi={p5.roi}
-              />
-              <Row
-                label={`10× · $${(spot * 10).toFixed(2)}`}
-                profit={p10.profit}
-                roi={p10.roi}
-              />
-            </div>
-
-            <div className="pt-2 border-t border-[var(--border)] text-[11px] mono flex justify-between">
-              <span className="text-[var(--muted)]">breakeven</span>
-              <span>
-                ${c.breakeven.toFixed(2)}{" "}
-                <span className="text-[var(--muted)]">
-                  (+{(c.breakeven_pct_from_spot * 100).toFixed(1)}%)
-                </span>
-              </span>
+              {SCENARIOS.map((m) => {
+                const p = s.pnl(spot * (1 + m));
+                return <Row key={m} label={scenarioLabel(m, spot)} profit={p.profit} roi={p.roi} />;
+              })}
             </div>
           </div>
         );
@@ -429,12 +416,14 @@ function Row({ label, profit, roi }: { label: string; profit: number; roi: numbe
   return (
     <div className="flex justify-between items-center text-[11px] mono">
       <span className="text-[var(--muted)]">{label}</span>
-      <span className={clsx("tabular-nums flex gap-2", pos ? "text-[var(--success-fg)]" : "text-[var(--muted)]")}>
+      <span className={clsx("tabular-nums flex gap-2", pos ? "text-[var(--success-fg)]" : "text-[var(--danger-fg)]")}>
         <span className={pos ? "text-sm font-bold" : "font-medium"}>
           {pos ? "+" : ""}
           {fmtMoney(profit)}
         </span>
-        <span className="opacity-70 text-[10px]">{fmtMultiple(roi)}</span>
+        <span className="opacity-70 text-[10px] w-12 text-right">
+          {roi <= -0.999 ? "lose all" : fmtMultiple(roi)}
+        </span>
       </span>
     </div>
   );

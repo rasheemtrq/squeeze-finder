@@ -8,6 +8,7 @@ export function NarrativeCard({ symbol }: { symbol: string }) {
   const [data, setData] = useState<Narrative | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -26,7 +27,7 @@ export function NarrativeCard({ symbol }: { symbol: string }) {
     return () => {
       cancelled = true;
     };
-  }, [symbol]);
+  }, [symbol, attempt]);
 
   return (
     <div className="rounded-md ring-border bg-[var(--surface)] p-4 space-y-3">
@@ -49,10 +50,13 @@ export function NarrativeCard({ symbol }: { symbol: string }) {
       {error && (
         <div className="text-sm space-y-1">
           <div className="text-[var(--danger-fg)]">narrative unavailable</div>
-          <div className="text-[var(--muted)] mono text-xs">{error}</div>
           <div className="text-[var(--muted)] text-xs">
-            check OPENROUTER_API_KEY or free-tier saturation
+            the free AI models are busy right now. usually clears in a few seconds.
           </div>
+          <button className="btn" onClick={() => setAttempt((a) => a + 1)}>
+            retry
+          </button>
+          <div className="text-[var(--muted)] mono text-[10px] opacity-60">{error}</div>
         </div>
       )}
 

@@ -27,9 +27,9 @@ OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "")
 # Override with OPENROUTER_MODELS=comma,separated,ids — e.g. set it back to
 # "anthropic/claude-haiku-4.5" to use the paid model. Free models still require
 # an OPENROUTER_API_KEY (a free OpenRouter account).
-# Free model chain for all agentic LLM calls. Text/instruction-tuned Gemma
-# models lead for natural narrative prose; ernie-flash and nemotron-3.5 are the
-# safety nets. Free slugs get retired (Nov 2026: qwen3-next and nemotron-3-super went
+# Free model chain for all agentic LLM calls. Nov 29 2026 bench: particle-1
+# ~2 s, ernie-flash ~3.5 s, Gemma 429s constantly; nemotron-3.5 dropped (~15 s and
+# answers in prose, so it only ever turned a blip into a slow 502). Free slugs get retired (Nov 2026: qwen3-next and nemotron-3-super went
 # paid-only and every narrative 502'd) — when that happens, pick replacements
 # from https://openrouter.ai/api/v1/models (ids ending ":free" that list
 # response_format). Free Gemma/Qwen are popular and 429 often, so the
@@ -37,10 +37,9 @@ OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "")
 # (e.g. anthropic/claude-haiku-4.5 for a paid, always-on text model). All must
 # support JSON-mode output. Needs an OPENROUTER_API_KEY.
 _DEFAULT_OPENROUTER_MODELS = (
-    "google/gemma-4-31b-it:free,"
-    "google/gemma-4-26b-a4b-it:free,"
+    "particle-ai/particle-1:free,"
     "baidu/ernie-5.5-flash-preview:free,"
-    "nvidia/nemotron-3.5-super-vl:free"
+    "google/gemma-4-31b-it:free"
 )
 OPENROUTER_MODELS = [
     m.strip()
