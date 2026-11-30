@@ -28,7 +28,7 @@ MODELS = OPENROUTER_MODELS * 2
 SYSTEM = (
     "You are a terse equity analyst. Given a JSON facts block about a stock (scores, "
     "short interest, options, technicals, catalysts) plus a `chatter` block (recent Reddit "
-    "posts/comments, StockTwits messages, news headlines), produce a strict JSON response "
+    "posts/comments, StockTwits messages, Bluesky posts, news headlines), produce a strict JSON response "
     "with these keys:\n"
     '  "tldr": a 2-3 sentence overall read (≤60 words)\n'
     '  "pump": why the stock could rally from here: the specific drivers (squeeze fuel, '

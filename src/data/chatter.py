@@ -7,14 +7,15 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
 
-from src.data import finnhub, reddit, stocktwits
+from src.data import bluesky, finnhub, reddit, stocktwits
 
 
 def gather(ticker: str) -> dict:
-    with ThreadPoolExecutor(3) as pool:
+    with ThreadPoolExecutor(4) as pool:
         jobs = {
             "reddit": pool.submit(reddit.fetch, ticker),
             "stocktwits": pool.submit(stocktwits.fetch, ticker),
+            "bluesky_posts": pool.submit(bluesky.fetch, ticker),
             "news": pool.submit(finnhub.fetch_news, ticker),
         }
     out: dict = {"unavailable": []}
