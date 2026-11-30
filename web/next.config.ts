@@ -12,7 +12,10 @@ const nextConfig: NextConfig = {
   },
   async rewrites() {
     const api = process.env.NEXT_PUBLIC_API_BASE || "http://127.0.0.1:8000";
-    return [{ source: "/charting_library/:path*", destination: `${api}/charting_library/:path*` }];
+    return [
+      { source: "/charting_library/:path*", destination: `${api}/charting_library/:path*` },
+      { source: "/api/:path*", destination: `${api}/api/:path*` },
+    ];
   },
 };
 

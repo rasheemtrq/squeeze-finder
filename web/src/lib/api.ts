@@ -1,4 +1,7 @@
-export const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "http://127.0.0.1:8000";
+// Browsers go through this site's /api rewrite (next.config.ts) so networks that block the
+// backend host still work; server components call the backend directly.
+export const API_BASE =
+  typeof window === "undefined" ? process.env.NEXT_PUBLIC_API_BASE || "http://127.0.0.1:8000" : "";
 
 export type FactorScore = {
   score: number;
