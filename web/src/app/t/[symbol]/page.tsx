@@ -71,6 +71,7 @@ async function TickerDetail({ symbol }: { symbol: string }) {
         <div className="ml-auto flex items-center gap-3">
           <span className="text-xs text-[var(--muted)]">Composite</span>
           <ScoreBadge score={data.score} />
+          <Link href={`/chart?symbol=${data.ticker}`} className="btn btn-sm btn-ghost">Open chart</Link>
           <LogIdeaDialog ticker={data} />
         </div>
       </div>

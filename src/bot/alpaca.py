@@ -223,6 +223,25 @@ class AlpacaClient:
                 return out
             params["page_token"] = data["next_page_token"]
 
+    def stock_bars(self, symbol: str, timeframe: str, end: datetime, limit: int) -> list[dict]:
+        """The `limit` most recent split/dividend-adjusted bars up to `end`, oldest
+        first, as raw Alpaca rows (t, o, h, l, c, v). Intraday includes extended hours."""
+        sym = symbol.replace("-", ".")
+        params = {
+            "symbols": sym, "timeframe": timeframe, "start": "2016-01-01",
+            # free plan: SIP data only up to 15 minutes ago
+            "end": min(end, datetime.now(UTC) - timedelta(minutes=16)).isoformat(),
+            "adjustment": "all", "feed": "sip", "sort": "desc", "limit": min(limit, 10000),
+        }
+        rows: list[dict] = []
+        while len(rows) < limit:
+            data = self._data_get("/v2/stocks/bars", params)
+            rows += (data.get("bars") or {}).get(sym, [])
+            if not data.get("next_page_token"):
+                break
+            params["page_token"] = data["next_page_token"]
+        return rows[:limit][::-1]
+
     def stock_snapshots(self, symbols: list[str], feed: str = "iex") -> dict[str, dict]:
         """Latest trade/quote + daily & prev-daily bars per symbol (one request)."""
         return self._data_get(

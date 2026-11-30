@@ -5,9 +5,11 @@ import os
 import threading
 import time
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 logger = logging.getLogger("squeeze-finder")
@@ -21,7 +23,7 @@ CORS_ORIGINS = [
     if o.strip()
 ]
 
-from src import tracker
+from src import chart_feed, tracker
 from src.analyst.openrouter import (
     OpenRouterError,
     facts_block,
@@ -31,7 +33,7 @@ from src.analyst.openrouter import (
     generate_quicktake,
     generate_zero_dte_narrative,
 )
-from src.config import DEFAULT_UNIVERSE, DEFAULT_WEIGHTS, CACHE_DIR, FINNHUB_API_KEY
+from src.config import DEFAULT_UNIVERSE, DEFAULT_WEIGHTS, CACHE_DIR, DATA_DIR, FINNHUB_API_KEY
 from src.data import _cache, prices
 from src.data.prices import DataUnavailable
 from src.options.recommender import recommend as recommend_options
@@ -483,6 +485,54 @@ def chart_endpoint(symbol: str, period: str = "3mo") -> dict:
         "bars": bars,
         "levels": compute_chart_levels(bars),
     }
+
+
+def _chart(fn, *args):
+    """Run a chart_feed call, mapping its failures to HTTP errors."""
+    try:
+        return fn(*args)
+    except DataUnavailable as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
+    except Exception as e:  # missing Alpaca keys, upstream errors
+        raise HTTPException(status_code=502, detail=f"chart data unavailable: {e}") from e
+
+
+@app.get("/api/chart/bars")
+def chart_bars(
+    symbol: str, resolution: str = "1D", to: int | None = None,
+    countback: int = Query(300, ge=1, le=5000),
+) -> dict:
+    """OHLCV for the /chart datafeed: the `countback` bars before `to` (unix seconds)."""
+    # `to` is exclusive: when paging back the library passes its oldest bar's time
+    end = datetime.fromtimestamp(to - 1, UTC) if to else datetime.now(UTC)
+    return {"bars": _chart(chart_feed.bars, symbol.upper(), resolution, end, countback)}
+
+
+@app.get("/api/chart/symbol")
+def chart_symbol(symbol: str) -> dict:
+    return _chart(chart_feed.resolve, symbol.upper())
+
+
+@app.get("/api/chart/search")
+def chart_search(q: str) -> dict:
+    return {"results": _chart(chart_feed.search, q)}
+
+
+@app.get("/api/chart/setup/{symbol}")
+def chart_setup(symbol: str, days: int = Query(1, ge=1, le=2772)) -> dict:
+    """Setup score and squeeze-watch flag for the last `days` sessions, oldest first."""
+    rows = _chart(chart_feed.setups, symbol.upper())
+    if not rows:
+        raise HTTPException(status_code=404, detail=f"not enough history to score {symbol}")
+    return {"ticker": symbol.upper(), "days": rows[-days:]}
+
+
+# The Advanced Charts library is licensed, so it lives outside the (public) repo:
+# copied to data/charting_library on each host and reached through the web app's
+# /charting_library rewrite.
+_CHARTING_LIBRARY = DATA_DIR / "charting_library"
+if _CHARTING_LIBRARY.is_dir():
+    app.mount("/charting_library", StaticFiles(directory=_CHARTING_LIBRARY), name="charting_library")
 
 
 @app.get("/api/graph")

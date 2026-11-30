@@ -1,0 +1,103 @@
+//@version=6
+indicator("Squeeze-Finder Setups", shorttitle = "SF Setups", overlay = false, precision = 0)
+
+// Port of squeeze-finder's options-scan signal (src/score/signals.py) for daily charts.
+// Score 0-100 ≈ the stock's percentile in the site's ~515-name universe: the cut-points
+// below come from 36 monthly cross-sections, Dec 2023 to Nov 2026 (19k stock-months).
+// LEAP call setup = top-30% momentum (backtest: in-the-money LEAPs held ~3 months had a
+// +4..10% median, 54-57% win rate). Squeeze watch = breakout on heavy volume; Pine has no
+// short-interest data, so confirm SI on the site before buying short-dated calls.
+
+SKIP = 21    // most recent month skipped (1-month returns reverse)
+FORM = 230   // formation window: 251 daily returns minus the skipped month
+
+spyT      = input.symbol("AMEX:SPY", "Benchmark")
+leapMin   = input.int(70, "LEAP setup when score ≥", minval = 50, maxval = 95)
+rvolMin   = input.float(2.0, "Squeeze watch: volume ≥ × 50-day average", step = 0.5)
+showTable = input.bool(true, "Show table")
+// Built-in TEMA/EMA on the price chart, so this one script fits the free plan's 2-indicator cap.
+temaLen = input.int(9, "TEMA length (0 = off)", minval = 0, group = "Price overlays")
+emaLen  = input.int(9, "EMA length (0 = off)", minval = 0, group = "Price overlays")
+
+PCTS        = array.from(1.0, 10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 70.0, 80.0, 90.0, 99.0)
+MOM_CUTS    = array.from(-0.723, -0.224, -0.091, -0.008, 0.060, 0.123, 0.186, 0.256, 0.348, 0.493, 1.431)
+RESMOM_CUTS = array.from(-2.241, -1.305, -0.920, -0.610, -0.333, -0.063, 0.205, 0.478, 0.781, 1.209, 2.232)
+VOL_CUTS    = array.from(0.496, 0.667, 0.752, 0.823, 0.887, 0.959, 1.036, 1.136, 1.265, 1.496, 2.593)
+BLEND_CUTS  = array.from(7.0, 19.0, 26.9, 34.6, 42.7, 50.7, 58.4, 65.5, 72.6, 79.7, 91.5)
+
+// Piecewise-linear map of x onto the percentile scale defined by cuts.
+pct(float x, array<float> cuts) =>
+    float out = na
+    if not na(x)
+        out := x <= cuts.first() ? 1.0 : 99.0
+        if x > cuts.first()
+            for i = 1 to cuts.size() - 1
+                if x <= cuts.get(i)
+                    lo = cuts.get(i - 1)
+                    out := PCTS.get(i - 1) + (x - lo) / (cuts.get(i) - lo) * (PCTS.get(i) - PCTS.get(i - 1))
+                    break
+    out
+
+signed(float v, string fmt) => (v >= 0 ? "+" : "") + str.tostring(v, fmt)
+
+spy = request.security(spyT, timeframe.period, close)
+r   = math.log(close / close[1])
+m   = math.log(spy / spy[1])
+
+// 12-1 momentum
+mom = math.sum(r, FORM)[SKIP]
+
+// Residual momentum: SPY beta over the full year, residual t-stat over the formation window
+beta  = math.sum(r * m, 251) / math.sum(m * m, 251)
+sr    = math.sum(r, FORM)[SKIP]
+sm    = math.sum(m, FORM)[SKIP]
+sumE  = sr - beta * sm
+sumE2 = math.sum(r * r, FORM)[SKIP] - 2 * beta * math.sum(r * m, FORM)[SKIP] + beta * beta * math.sum(m * m, FORM)[SKIP]
+stdE  = math.sqrt(math.max(sumE2 / FORM - math.pow(sumE / FORM, 2), 0))
+resmom = stdE > 0 ? sumE / (stdE * math.sqrt(FORM)) : na
+
+// Volume shock: last 5 days vs the 50 before them
+volshock = ta.sma(volume, 5) / ta.sma(volume, 50)[5]
+
+blend = 0.45 * pct(mom, MOM_CUTS) + 0.35 * pct(resmom, RESMOM_CUTS) + 0.20 * pct(volshock, VOL_CUTS)
+score = pct(blend, BLEND_CUTS)
+
+rv     = ta.stdev(r, 251) * math.sqrt(252)
+ret1m  = close / close[SKIP] - 1
+rvol   = volume / ta.sma(volume, 50)[1]
+high20 = ta.highest(high, 20)[1]
+squeezeWatch = rvol >= rvolMin and close > high20
+leapSetup    = score >= leapMin
+
+plot(score, "Score", color = leapSetup ? color.new(color.teal, 0) : score <= 20 ? color.new(color.red, 0) : color.gray, linewidth = 2)
+hline(leapMin, "LEAP line", color = color.new(color.teal, 60), linestyle = hline.style_dashed)
+hline(20, "Weak line", color = color.new(color.red, 70), linestyle = hline.style_dashed)
+plotshape(squeezeWatch, "Squeeze watch", shape.triangleup, location.bottom, color.orange, size = size.tiny)
+plot(rvol, "Relative volume", display = display.data_window)
+
+e1 = ta.ema(close, math.max(temaLen, 1))
+e2 = ta.ema(e1, math.max(temaLen, 1))
+e3 = ta.ema(e2, math.max(temaLen, 1))
+plot(temaLen > 0 ? 3 * e1 - 3 * e2 + e3 : na, "TEMA", color.new(color.aqua, 0), force_overlay = true)
+plot(emaLen > 0 ? ta.ema(close, math.max(emaLen, 1)) : na, "EMA", color.new(color.orange, 0), force_overlay = true)
+
+alertcondition(ta.crossover(score, leapMin), "LEAP setup", "{{ticker}}: momentum score crossed into LEAP-call territory")
+alertcondition(squeezeWatch, "Squeeze watch", "{{ticker}}: breakout on heavy volume — check short interest")
+
+verdict = leapSetup ? "LEAP call setup" : score <= 20 ? "Weak: skip calls" : "Neutral"
+var table t = table.new(position.top_right, 2, 8, bgcolor = color.new(color.black, 20), border_width = 1)
+row(int i, string k, string v, color c) =>
+    table.cell(t, 0, i, k, text_color = color.gray, text_size = size.small, text_halign = text.align_left)
+    table.cell(t, 1, i, v, text_color = c, text_size = size.small, text_halign = text.align_right)
+
+if showTable and barstate.islast
+    row(0, "Score", str.tostring(score, "#") + " / 100", leapSetup ? color.teal : color.white)
+    row(1, "Verdict", verdict, leapSetup ? color.teal : score <= 20 ? color.red : color.white)
+    row(2, "Squeeze watch", squeezeWatch ? "YES: check SI" : "no", squeezeWatch ? color.orange : color.gray)
+    row(3, "12-1 momentum", signed((math.exp(mom) - 1) * 100, "#") + "%", color.white)
+    row(4, "Residual mom", signed(resmom, "0.00"), color.white)
+    row(5, "Volume shock", str.tostring(volshock, "0.00") + "×", color.white)
+    row(6, "Last month", signed(ret1m * 100, "#") + "%", color.white)
+    row(7, "1y realized vol", str.tostring(rv * 100, "#") + "%", color.white)
+    if not timeframe.isdaily
+        table.cell(t, 0, 0, "Use a daily chart", text_color = color.orange, text_size = size.small)

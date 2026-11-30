@@ -60,6 +60,27 @@ def compute(close: np.ndarray, volume: np.ndarray, spy_close: np.ndarray) -> dic
     }
 
 
+# Pooled percentile cut-points (1st, 10th..90th, 99th) of each raw signal and of
+# their blend, over 36 monthly cross-sections of the liquid universe (Dec 2023 to
+# Nov 2026, 19k stock-months). They let one name be scored without the rest of
+# the universe: the chart indicator here and tradingview/sf_setups.pine.
+# composite() stays the ranking the scan uses.
+PCTS = [1, 10, 20, 30, 40, 50, 60, 70, 80, 90, 99]
+CUTS = {
+    "mom": [-0.723, -0.224, -0.091, -0.008, 0.060, 0.123, 0.186, 0.256, 0.348, 0.493, 1.431],
+    "resmom": [-2.241, -1.305, -0.920, -0.610, -0.333, -0.063, 0.205, 0.478, 0.781, 1.209, 2.232],
+    "volshock": [0.496, 0.667, 0.752, 0.823, 0.887, 0.959, 1.036, 1.136, 1.265, 1.496, 2.593],
+}
+BLEND_CUTS = [7.0, 19.0, 26.9, 34.6, 42.7, 50.7, 58.4, 65.5, 72.6, 79.7, 91.5]
+
+
+def absolute(s: dict) -> dict[str, float]:
+    """Approximate percentiles for one name's compute() output, same keys as composite()."""
+    p = {k: float(np.interp(s[k], CUTS[k], PCTS)) for k in WEIGHTS}
+    blend = sum(p[k] * w for k, w in WEIGHTS.items())
+    return {**p, "signal": float(np.interp(blend, BLEND_CUTS, PCTS))}
+
+
 def composite(rows: dict[str, dict]) -> dict[str, dict[str, float]]:
     """Cross-sectional percentile ranks (0-100) per signal plus the weighted
     blend, itself re-ranked to a 0-100 percentile under key "signal"."""

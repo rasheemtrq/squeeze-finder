@@ -31,3 +31,4 @@ data/ideas.jsonl
 *.swp
 data/bot_trades.jsonl
 data/graph.json
+data/charting_library/
