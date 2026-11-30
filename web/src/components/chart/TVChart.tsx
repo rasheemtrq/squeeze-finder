@@ -2,6 +2,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { useEffect, useRef, useState } from "react";
+import clsx from "clsx";
+import { fmtPrice } from "./lists";
 import { bareTicker, createDatafeed, customIndicators, RANK_STUDY, ZONES_STUDY } from "@/lib/chartDatafeed";
 
 declare global {
@@ -83,8 +85,11 @@ export function TVChart({
   handlers.current = { onChange, onFocus };
   const initial = useRef({ symbol, interval });
 
+  const [quote, setQuote] = useState<Quote | null>(null);
+
   useEffect(() => {
     let dead = false;
+    let quoteTimer: ReturnType<typeof setInterval> | undefined;
     loadLibrary()
       .then(() => {
         if (dead || !el.current) return;
@@ -137,12 +142,22 @@ export function TVChart({
               } catch {} // storage full: keep charting, lose only this save
             }),
           );
+          // exportData throws until the time scale has points (right after a switch): the next event or retry catches up
+          const refresh = () => quoteOf(chart).then((q) => !dead && setQuote(q)).catch(() => {});
+          chart.onDataLoaded().subscribe(null, refresh);
+          chart.onVisibleRangeChanged().subscribe(null, refresh);
+          chart.onSymbolChanged().subscribe(null, () => setQuote(null));
+          // switching to a resolution built from bars already loaded fires no data event
+          chart.onIntervalChanged().subscribe(null, () => [300, 1000, 2500].forEach((ms) => setTimeout(refresh, ms)));
+          quoteTimer = setInterval(refresh, 15_000); // the datafeed polls new bars every 15 s
+          refresh();
           setReady(true);
         });
       })
       .catch((e) => !dead && setError((e as Error).message));
     return () => {
       dead = true;
+      clearInterval(quoteTimer);
       setReady(false);
       widget.current?.remove();
       widget.current = null;
@@ -167,5 +182,49 @@ export function TVChart({
       </div>
     );
   }
-  return <div ref={el} className="h-full w-full" />;
+  const up = (quote?.change ?? 0) >= 0;
+  return (
+    <div className="h-full w-full flex flex-col">
+      <div className="flex items-baseline gap-3 px-4 pt-3 pb-1 min-h-11 tabular-nums">
+        <span className="text-sm font-semibold text-[var(--muted)]">{symbol}</span>
+        {quote && (
+          <>
+            <span className="text-2xl font-semibold">{fmtPrice(quote.last)}</span>
+            <span className={clsx("text-sm font-medium", up ? "text-[var(--success-fg)]" : "text-[var(--danger-fg)]")}>
+              {up ? "+" : ""}{quote.change.toFixed(quote.last < 1 ? 4 : 2)} ({up ? "+" : ""}{quote.pct.toFixed(2)}%)
+            </span>
+            <span className="text-xs text-[var(--muted)]">{quote.label}</span>
+          </>
+        )}
+      </div>
+      <div ref={el} className="flex-1 min-h-0 w-full" />
+    </div>
+  );
+}
+
+type Quote = { last: number; change: number; pct: number; label: string };
+
+/** Last price and its change across the bars in view: the close before the first visible bar → the latest close. */
+async function quoteOf(chart: any): Promise<Quote | null> {
+  const { schema, data } = await chart.exportData({ includedStudies: [], includeTime: true });
+  const col = (name: string) => schema.findIndex((f: { type?: string; sourceType?: string; plotTitle?: string }) =>
+    name === "time" ? f.type === "time" : f.plotTitle?.toLowerCase() === name);
+  const [t, o, c] = [col("time"), col("open"), col("close")];
+  const rows = (data as Float64Array[]).filter((r) => Number.isFinite(r[c]));
+  if (!rows.length || t < 0 || c < 0) return null;
+  const { from } = chart.getVisibleRange();
+  const first = rows.findIndex((r) => r[t] >= from);
+  const base = first > 0 ? rows[first - 1][c] : rows[Math.max(first, 0)][o];
+  const last = rows[rows.length - 1][c];
+  const start = first >= 0 ? rows[first][t] : rows[0][t];
+  return { last, change: last - base, pct: ((last - base) / base) * 100, label: `past ${span(rows[rows.length - 1][t] - start)}` };
+}
+
+function span(seconds: number): string {
+  const units: [number, string][] = [[365 * 86400, "year"], [30 * 86400, "month"], [7 * 86400, "week"], [86400, "day"], [3600, "hour"]];
+  for (const [size, name] of units) {
+    const n = Math.round(seconds / size);
+    if (n >= 1 && seconds >= size * 0.9) return n === 1 ? name : `${n} ${name}s`;
+  }
+  return `${Math.max(1, Math.round(seconds / 60))} min`;
 }

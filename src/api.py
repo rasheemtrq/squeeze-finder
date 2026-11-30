@@ -508,12 +508,14 @@ def _chart(fn, *args):
 @app.get("/api/chart/bars")
 def chart_bars(
     symbol: str, resolution: str = "1D", to: int | None = None,
-    countback: int = Query(300, ge=1, le=5000),
+    countback: int = Query(300, ge=1),
 ) -> dict:
     """OHLCV for the /chart datafeed: the `countback` bars before `to` (unix seconds)."""
     # `to` is exclusive: when paging back the library passes its oldest bar's time
     end = datetime.fromtimestamp(to - 1, UTC) if to else datetime.now(UTC)
-    return {"bars": _chart(chart_feed.bars, symbol.upper(), resolution, end, countback)}
+    # Monthly charts ask for ~10k daily bars at once; a 422 there wedged the chart. Serve
+    # at most 5000 and the library pages back for more.
+    return {"bars": _chart(chart_feed.bars, symbol.upper(), resolution, end, min(countback, 5000))}
 
 
 @app.get("/api/chart/symbol")
