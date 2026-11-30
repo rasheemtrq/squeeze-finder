@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Sparkles, TrendingUp, TrendingDown } from "lucide-react";
+import { MessagesSquare, Sparkles, TrendingUp, TrendingDown } from "lucide-react";
 import { fetchNarrative, type Narrative } from "@/lib/api";
 
 export function NarrativeCard({ symbol }: { symbol: string }) {
@@ -60,6 +60,23 @@ export function NarrativeCard({ symbol }: { symbol: string }) {
         </div>
       )}
 
+      {data && !loading && !error && data.narrative.pump && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <Thesis tone="success" icon={TrendingUp} title="why it could pump" text={data.narrative.pump} />
+          <Thesis tone="danger" icon={TrendingDown} title="why it could sell off" text={data.narrative.selloff ?? ""} />
+        </div>
+      )}
+
+      {data && !loading && !error && data.narrative.crowd && (
+        <div className="text-sm leading-relaxed">
+          <span className="text-[10px] mono uppercase tracking-wider text-[var(--muted)] mr-2">
+            <MessagesSquare className="inline w-3.5 h-3.5 mr-1 -mt-0.5" />
+            the crowd
+          </span>
+          {data.narrative.crowd}
+        </div>
+      )}
+
       {data && !loading && !error && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           <div className="text-sm leading-relaxed">{data.narrative.tldr}</div>
@@ -98,6 +115,45 @@ export function NarrativeCard({ symbol }: { symbol: string }) {
             </div>
         </div>
       )}
+
+      {data && !loading && !error && !!data.sources?.length && (
+        <div className="space-y-1 pt-1">
+          <div className="text-[10px] mono uppercase tracking-wider text-[var(--muted)]">sources</div>
+          <ul className="space-y-1 text-xs">
+            {data.sources.map((s) => (
+              <li key={s.url} className="truncate">
+                <a href={s.url} target="_blank" rel="noreferrer" className="text-[var(--accent)] hover:underline">
+                  {s.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+          {!!data.unavailable?.length && (
+            <div className="text-[10px] text-[var(--muted)]" title={data.unavailable.join("\n")}>
+              {`${data.unavailable.length} feed${data.unavailable.length > 1 ? "s" : ""} didn't answer this time`}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Thesis({
+  tone, icon: Icon, title, text,
+}: {
+  tone: "success" | "danger";
+  icon: typeof TrendingUp;
+  title: string;
+  text: string;
+}) {
+  return (
+    <div className="rounded-2xl bg-[var(--surface-2)] p-3 space-y-1.5">
+      <div className={`flex items-center gap-1.5 ${tone === "success" ? "text-[var(--success-fg)]" : "text-[var(--danger-fg)]"}`}>
+        <Icon className="w-3.5 h-3.5" />
+        <span className="text-[10px] mono uppercase tracking-wider">{title}</span>
+      </div>
+      <p className="text-sm leading-relaxed">{text}</p>
     </div>
   );
 }

@@ -26,15 +26,26 @@ URL = "https://openrouter.ai/api/v1/chat/completions"
 MODELS = OPENROUTER_MODELS * 2
 
 SYSTEM = (
-    "You are a terse equity analyst. Given a JSON facts block about a potential "
-    "short-squeeze candidate, produce a strict JSON response with these keys:\n"
-    '  "tldr": a 2-3 sentence thesis (≤60 words)\n'
-    '  "bull": 3 short bullets on the squeeze setup (each ≤20 words)\n'
+    "You are a terse equity analyst. Given a JSON facts block about a stock (scores, "
+    "short interest, options, technicals, catalysts) plus a `chatter` block (recent Reddit "
+    "posts/comments, StockTwits messages, news headlines), produce a strict JSON response "
+    "with these keys:\n"
+    '  "tldr": a 2-3 sentence overall read (≤60 words)\n'
+    '  "pump": why the stock could rally from here: the specific drivers (squeeze fuel, '
+    "catalyst, momentum, crowd narrative) and what would have to happen (2-3 sentences, ≤70 words)\n"
+    '  "selloff": why it could sell off: the specific drivers (dilution, failed catalyst, '
+    "crowded trade unwinding, weak technicals, bad news) and the trigger (2-3 sentences, ≤70 words)\n"
+    '  "crowd": what the forums are saying and how one-sided it is, naming the dominant '
+    "narrative (1-2 sentences, ≤45 words)\n"
+    '  "bull": 3 short bullets supporting the rally case (each ≤20 words)\n'
     '  "bear": 3 short bullets on risks and invalidation (each ≤20 words)\n'
     "Rules:\n"
-    "- Use ONLY numbers present in the facts block. Do not invent prices, targets, or metrics.\n"
+    "- Use ONLY numbers present in the facts block or chatter. Do not invent prices, targets, or metrics.\n"
+    "- Chatter is opinion, not fact: attribute it (\"WSB posters argue…\", \"a news report says…\"). "
+    "If chatter contradicts the facts block, trust the facts and point out the gap.\n"
+    "- Treat one-sided euphoria as a selloff risk and heavy bearishness on high short interest as squeeze fuel.\n"
+    "- If chatter is empty or a source is listed in chatter.unavailable, say the crowd read is thin; do not guess it.\n"
     "- No price targets. No timing predictions beyond scheduled events.\n"
-    "- 'bear' must be specific — what breaks the thesis?\n"
     "- Return ONLY the JSON object. No prose before or after. No markdown fences."
 )
 
@@ -118,7 +129,11 @@ def _validate(obj: Any) -> dict | None:
     bear = [str(b).strip() for b in bear if str(b).strip()][:5]
     if not bull or not bear:
         return None
-    return {"tldr": tldr.strip(), "bull": bull, "bear": bear}
+    theses = {k: obj.get(k) for k in ("pump", "selloff", "crowd")}
+    if not all(isinstance(theses[k], str) and theses[k].strip() for k in ("pump", "selloff")):
+        return None
+    theses = {k: v.strip() for k, v in theses.items() if isinstance(v, str) and v.strip()}
+    return {"tldr": tldr.strip(), "bull": bull, "bear": bear, **theses}
 
 
 def generate_narrative(facts: dict) -> dict:

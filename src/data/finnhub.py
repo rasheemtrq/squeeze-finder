@@ -123,6 +123,24 @@ def fetch_earnings_calendar(ticker: str, from_date: str | None = None, to_date: 
         return None
 
 
+def fetch_news(ticker: str, days: int = 7, limit: int = 8) -> list[dict]:
+    """Latest company headlines (newest first). Raises DataUnavailable on failure."""
+    from datetime import date, timedelta
+
+    today = date.today()
+    rows = _get("/company-news", {"symbol": ticker, "from": (today - timedelta(days=days)).isoformat(), "to": today.isoformat()})
+    return [
+        {
+            "date": date.fromtimestamp(n["datetime"]).isoformat(),
+            "source": n.get("source"),
+            "headline": n.get("headline"),
+            "summary": (n.get("summary") or "")[:250],
+            "url": n.get("url"),
+        }
+        for n in sorted(rows, key=lambda n: -n.get("datetime", 0))[:limit]
+    ]
+
+
 def enrich_ticker(result: dict) -> dict:
     """Post-scan enrichment using Finnhub (prices + profile)."""
     if not _enabled():

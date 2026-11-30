@@ -19,6 +19,9 @@ for d in (CACHE_DIR, DEEPDIVE_DIR, SCREEN_DIR):
 
 FINNHUB_API_KEY = os.getenv("FINNHUB_API_KEY", "")
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "")
+REDDIT_CLIENT_ID = os.getenv("REDDIT_CLIENT_ID", "")
+REDDIT_CLIENT_SECRET = os.getenv("REDDIT_CLIENT_SECRET", "")
+REDDIT_USER_AGENT = os.getenv("REDDIT_USER_AGENT", "python:squeeze-finder:0.1")
 
 # Analyst-narrative models (OpenRouter), tried in order — first valid JSON wins.
 # Defaults to FREE models that support JSON-mode output. Fallback ordering

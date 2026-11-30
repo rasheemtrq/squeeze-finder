@@ -188,8 +188,13 @@ export type Narrative = {
     tldr: string;
     bull: string[];
     bear: string[];
+    pump?: string;
+    selloff?: string;
+    crowd?: string;
     model_used: string;
   };
+  sources?: { label: string; url: string }[];
+  unavailable?: string[];
 };
 
 export type Idea = {

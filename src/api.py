@@ -34,7 +34,7 @@ from src.analyst.openrouter import (
     generate_zero_dte_narrative,
 )
 from src.config import DEFAULT_UNIVERSE, DEFAULT_WEIGHTS, CACHE_DIR, DATA_DIR, FINNHUB_API_KEY
-from src.data import _cache, prices
+from src.data import _cache, chatter, prices
 from src.data.prices import DataUnavailable
 from src.options.recommender import recommend as recommend_options
 from src.options.zero_dte_scorer import screen_universe as screen_zero_dte
@@ -232,7 +232,7 @@ def quicktake_endpoint(symbol: str) -> dict:
 def narrative_endpoint(symbol: str) -> dict:
     symbol = symbol.upper()
 
-    cached = _cache.get("narratives", symbol, NARRATIVE_CACHE_TTL)
+    cached = _cache.get("narratives_v2", symbol, NARRATIVE_CACHE_TTL)
     if cached:
         return {**cached, "cached": True}
 
@@ -243,13 +243,21 @@ def narrative_endpoint(symbol: str) -> dict:
     if result.get("excluded"):
         raise HTTPException(status_code=422, detail=f"excluded: {result.get('exclude_reason')}")
 
+    talk = chatter.gather(symbol)
     try:
-        narrative = generate_narrative(facts_block(result))
+        narrative = generate_narrative({**facts_block(result), "chatter": talk})
     except OpenRouterError as e:
         raise HTTPException(status_code=502, detail=str(e)) from e
 
-    output = {"ticker": symbol, "score": result["score"], "narrative": narrative, "cached": False}
-    _cache.put("narratives", symbol, output)
+    output = {
+        "ticker": symbol,
+        "score": result["score"],
+        "narrative": narrative,
+        "sources": chatter.sources(talk),
+        "unavailable": talk["unavailable"],
+        "cached": False,
+    }
+    _cache.put("narratives_v2", symbol, output)
     return output
 
 

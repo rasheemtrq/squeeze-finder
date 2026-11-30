@@ -79,7 +79,10 @@ def fetch(ticker: str, force_refresh: bool = False) -> dict:
                 oldest_ts_this_page = ts if oldest_ts_this_page is None else min(oldest_ts_this_page, ts)
                 if ts < cutoff:
                     continue
-                messages.append({"id": mid, "ts": ts, "cls": _classify(m)})
+                messages.append({
+                    "id": mid, "ts": ts, "cls": _classify(m),
+                    "body": m.get("body") or "", "likes": (m.get("likes") or {}).get("total", 0),
+                })
 
             cursor = data.get("cursor") or {}
             has_more = cursor.get("more")
@@ -123,6 +126,12 @@ def fetch(ticker: str, force_refresh: bool = False) -> dict:
         "pages_fetched": pages_fetched,
         "msg_velocity": velocity,
         "bull_ratio_baseline": bull_baseline,
+        # most-liked messages, for the AI analyst's forum read
+        "top_messages": [
+            {"text": m["body"][:280], "sentiment": m["cls"], "likes": m["likes"]}
+            for m in sorted(messages, key=lambda m: -m["likes"])[:12]
+            if m["body"].strip()
+        ],
     }
     _cache.put("stocktwits", ticker, result)
     return result
