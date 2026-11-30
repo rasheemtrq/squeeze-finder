@@ -343,7 +343,7 @@ def options_scan_endpoint(
     limit: int = Query(30, ge=1, le=100),
     tickers: str | None = Query(None, description="comma-separated override of the liquid universe"),
 ) -> dict:
-    """Directional long call/put plays, 14-45 DTE, ranked across the liquid universe."""
+    """Directional long call/put plays on LEAPs, ranked across the liquid universe."""
     universe = [t.strip().upper() for t in tickers.split(",") if t.strip()] if tickers else None
     return options_scan(limit=limit, tickers=universe)
 
@@ -431,11 +431,30 @@ def zero_dte_narrative_endpoint(ticker: str) -> dict:
     return output
 
 
-@app.get("/api/ticker/{symbol}/options")
-def options_recommendations(symbol: str, top: int = 8) -> dict:
-    symbol = symbol.upper()
+SQUEEZE_FLAGS = {"si:squeeze_setup", "si:extreme_si", "si:shorts_piling_in"}
+
+
+def _squeeze_setup(symbol: str) -> str | None:
+    """The structural squeeze flag that justifies a short-dated call, if any."""
     try:
-        return recommend_options(symbol, top_n=top)
+        flags = score_ticker(symbol).get("flags") or []
+    except Exception:
+        return None
+    if any(f.startswith("risk:dilution") for f in flags):
+        return None
+    return next((f for f in flags if f in SQUEEZE_FLAGS), None)
+
+
+@app.get("/api/ticker/{symbol}/options")
+def options_recommendations(symbol: str, top: int = 8, mode: str = "auto") -> dict:
+    """LEAPs by default; short-dated squeeze calls only when a squeeze setup is flagged."""
+    symbol = symbol.upper()
+    setup = _squeeze_setup(symbol)
+    if mode not in ("leaps", "squeeze"):
+        mode = "squeeze" if setup else "leaps"
+    try:
+        rec = recommend_options(symbol, top_n=top, profile=mode)
+        return {**rec, "mode": mode, "squeeze_setup": setup}
     except DataUnavailable as e:
         raise HTTPException(status_code=404, detail=str(e)) from e
     except Exception as e:

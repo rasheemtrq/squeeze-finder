@@ -16,8 +16,8 @@ const COLUMNS: Column<OptionsPlay>[] = [
   { key: "cost", label: "Cost", title: "Mid price × 100: the most one contract can lose", value: (p) => p.contract.cost_per_contract },
   { key: "be", label: "Break-even", title: "Move in the stock needed to break even at expiry", value: (p) => p.contract.breakeven_pct_from_spot },
   { key: "ivrv", label: "IV / RV", title: "Implied vol ÷ 1-year realized vol. Above ~1.3 the option is priced rich.", value: (p) => p.iv_rv },
-  { key: "win", label: "+1σ", title: "Modelled option return after 3 weeks if the stock moves one standard deviation your way, at unchanged IV", value: (p) => p.ret_win_pct },
-  { key: "lose", label: "−1σ", title: "Modelled option return after 3 weeks if the stock moves one standard deviation against you", value: (p) => p.ret_lose_pct },
+  { key: "win", label: "+1σ", title: "Modelled option return after 3 months if the stock moves one standard deviation your way, at unchanged IV", value: (p) => p.ret_win_pct },
+  { key: "lose", label: "−1σ", title: "Modelled option return after 3 months if the stock moves one standard deviation against you", value: (p) => p.ret_lose_pct },
 ];
 
 export function OptionsPlaysTable({ plays }: { plays: OptionsPlay[] }) {
@@ -31,8 +31,10 @@ export function OptionsPlaysTable({ plays }: { plays: OptionsPlay[] }) {
       <div className="table-header">
         <h2>Top plays</h2>
         <p>
-          Long calls on the strongest momentum names, each paired with its best slightly
-          in-the-money contract 30–60 days out. The line under each play is the suggested structure: a plain
+          Long calls on the strongest momentum names, each paired with an in-the-money LEAP
+          (1–2 years out): it moves almost like the stock and loses little to time decay over the
+          ~3 months the momentum edge needs. Short-dated calls only make sense on a squeeze setup —
+          see the Squeeze page. The line under each play is the suggested structure: a plain
           long option, a debit spread when the option is priced rich, or wait when earnings are
           days away. Puts are scored at half: that side lost money in both backtests.
         </p>

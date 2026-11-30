@@ -40,6 +40,11 @@ STRIKE_OTM_MAX = 0.25
 PROFILES = {
     "squeeze": {"dte": (DTE_MIN, DTE_MAX, 28), "delta": (0.10, 0.60, 0.32),
                 "strikes": (0.98, 1 + STRIKE_OTM_MAX), "max_spread": 0.25},
+    # Default when there is no squeeze setup: deep in-the-money LEAP as a stock
+    # replacement. Theta is small at 1y+, so the 3-month momentum edge has time
+    # to play out (scripts/option_backtest.py with OB_DTE=365).
+    "leaps": {"dte": (270, 800, 400), "delta": (0.60, 0.90, 0.75),
+              "strikes": (0.50, 1.05), "max_spread": 0.12, "dte_per_day": 0.1},
     "swing": {"dte": (30, 60, 45), "delta": (0.35, 0.80, 0.65),
               "strikes": (0.85, 1.10), "max_spread": 0.10},
     # legs of an out-of-the-money credit spread: short ~0.27 delta, ~40 DTE
@@ -70,9 +75,9 @@ def _score(contract: dict, prof: dict) -> float:
     if delta is None or mid <= 0:
         return 0.0
 
-    # DTE sweet spot — peak at 28
+    # DTE sweet spot around the profile's peak
     dte_min, dte_max, dte_peak = prof["dte"]
-    dte_score = max(0, 30 - abs(dte - dte_peak) * 0.75) if dte_min <= dte <= dte_max else 0
+    dte_score = max(0, 30 - abs(dte - dte_peak) * prof.get("dte_per_day", 0.75)) if dte_min <= dte <= dte_max else 0
 
     delta_score = max(0, 25 - abs(delta - prof["delta"][2]) * 100)
 

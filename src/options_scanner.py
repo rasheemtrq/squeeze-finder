@@ -5,7 +5,7 @@ Stage 1 ranks every name cross-sectionally on the momentum signals in
 score/signals.py. The top of the ranking becomes call candidates; the bottom
 becomes put candidates under a stricter bar and a score haircut, because the
 bearish leg has no backtest support (see signals.py). Stage 2 pairs each
-candidate with its best "swing"-profile contract (30-60 DTE, slightly in the money)
+candidate with its best "leaps"-profile contract (9-26 months out, ~0.75 delta)
 and scores the play: signal rank, IV richness vs 1y realized vol
 (Goyal-Saretto 2009: rich IV = worse long-option returns), contract quality.
 Earnings inside the first week and a risk-off regime cut the score.
@@ -46,7 +46,7 @@ CALL_MIN, CALL_SLOTS = 80, 25   # signal percentile floor, stage-2 slots
 PUT_MIN, PUT_SLOTS = 90, 10     # inverted percentile: bottom decile only
 PUT_HAIRCUT = 0.5               # puts lost money in both backtests (see signals.py)
 EARNINGS_SOON_DAYS, EARNINGS_HAIRCUT = 7, 0.7
-SCENARIO_DAYS = 21              # calendar days held in the ±1σ scenario
+SCENARIO_DAYS = 90              # calendar days held in the ±1σ scenario (the signal's ~3-month horizon)
 WEIGHTS = {"signal": 0.65, "iv_value": 0.20, "contract": 0.15}
 IV_RICH = 1.3                   # IV/RV above this: spread instead of an outright long
 SELL_SLOTS, SELL_MIN_SIGNAL, SELL_MIN_IV_RV = 60, 40, 1.1
@@ -104,7 +104,9 @@ def _earnings(ticker: str) -> tuple[str | None, int | None]:
 
 def _play(ticker: str, side: str, rank: dict, regime_mult: float) -> dict[str, Any] | None:
     try:
-        rec = recommend(ticker, top_n=40, side=side, profile="swing")
+        # LEAPs: in the backtest (OB_DTE=365) in-the-money LEAPs held ~3 months had a
+        # +4..10% median and 54-57% win rate, vs -7% / 47% for 45-DTE calls held 3 weeks.
+        rec = recommend(ticker, top_n=40, side=side, profile="leaps")
     except Exception:
         return None
     if not rec["recommendations"]:

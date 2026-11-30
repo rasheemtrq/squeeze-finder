@@ -377,10 +377,16 @@ export type OptionsRec = {
   recommendations: OptionContract[];
   stale_quotes?: boolean;
   filters: Record<string, number>;
+  mode: OptionsMode;
+  squeeze_setup: string | null;
 };
 
-export function fetchOptions(symbol: string, top: number = 8): Promise<OptionsRec> {
-  return jsonFetch<OptionsRec>(`/api/ticker/${symbol.toUpperCase()}/options?top=${top}`);
+export type OptionsMode = "leaps" | "squeeze";
+
+/** mode omitted = server picks: squeeze calls only when a squeeze setup is flagged, else LEAPs. */
+export function fetchOptions(symbol: string, top: number = 8, mode?: OptionsMode): Promise<OptionsRec> {
+  const m = mode ? `&mode=${mode}` : "";
+  return jsonFetch<OptionsRec>(`/api/ticker/${symbol.toUpperCase()}/options?top=${top}${m}`);
 }
 
 export type Quicktake = {

@@ -17,9 +17,11 @@ Caveats: ~30 overlapping-free months is a small sample dominated by one market
 regime, today's constituents (survivorship), and closing trades can be stale.
 
     .venv/bin/python -m scripts.option_backtest
+    OB_DTE=365 OB_HOLD=63 .venv/bin/python -m scripts.option_backtest   # LEAPs, ~3-month hold
 """
 from __future__ import annotations
 
+import os
 import pickle
 import time
 from datetime import date, timedelta
@@ -31,12 +33,14 @@ from src.bot.alpaca import AlpacaClient
 from src.config import CACHE_DIR
 from src.score import signals
 
-HOLD = 21            # sessions held
-TARGET_DTE = 45
+HOLD = int(os.getenv("OB_HOLD", "21"))          # sessions held
+TARGET_DTE = int(os.getenv("OB_DTE", "45"))
+LEAPS = TARGET_DTE > 90  # every optionable name lists January LEAPs: use the first one ≥ 270 days out
 COST = 0.025         # half-spread paid on entry and again on exit
 BUCKETS = {"itm": -0.5, "atm": 0.0, "otm": 0.5}  # strike offset in sd units (calls)
-RAW, TRADES = CACHE_DIR / "research_raw_closes.pkl", CACHE_DIR / "research_option_trades.pkl"
-PARTIAL = CACHE_DIR / "research_option_trades.partial.pkl"  # saved per entry date so a rerun resumes
+_SFX = "" if (TARGET_DTE, HOLD) == (45, 21) else f"_{TARGET_DTE}d_{HOLD}h"
+RAW, TRADES = CACHE_DIR / "research_raw_closes.pkl", CACHE_DIR / f"research_option_trades{_SFX}.pkl"
+PARTIAL = CACHE_DIR / f"research_option_trades{_SFX}.partial.pkl"  # saved per entry date so a rerun resumes
 
 
 def third_friday(d: date) -> date:
@@ -48,6 +52,10 @@ def monthly_expiry(entry: date) -> date:
     target = entry + timedelta(days=TARGET_DTE)
     months = [third_friday((target.replace(day=1) + timedelta(days=31 * k)).replace(day=1)) for k in (-1, 0, 1)]
     return min(months, key=lambda e: abs((e - target).days))
+
+
+def leap_expiry(entry: date) -> date:
+    return next(e for y in (1, 2) if (e := third_friday(date(entry.year + y, 1, 1))) >= entry + timedelta(days=270))
 
 
 def occ(ticker: str, expiry: date, kind: str, strike: float) -> str:
@@ -78,7 +86,7 @@ def collect() -> pd.DataFrame:
     start = next(i for i, d in enumerate(days) if d >= date(2024, 2, 5))
     for i in range(start, len(days) - HOLD, HOLD):
         entry, exit_ = days[i], days[i + HOLD]
-        expiry = monthly_expiry(entry)
+        expiry = leap_expiry(entry) if LEAPS else monthly_expiry(entry)
         if expiry >= date.today():
             break
         if entry in done:

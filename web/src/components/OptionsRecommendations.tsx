@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import clsx from "clsx";
 import { Zap, Info, Wallet, Clock } from "lucide-react";
-import { fetchOptions, type OptionsRec, type OptionContract } from "@/lib/api";
+import { fetchOptions, type OptionsMode, type OptionsRec, type OptionContract } from "@/lib/api";
 
 type Sizing = {
   contracts: number;
@@ -13,10 +13,11 @@ type Sizing = {
   pnl: (targetSpot: number) => { value: number; profit: number; roi: number };
 };
 
+// Over budget: size one contract so the numbers show what a single one would do, not "0 for $0".
 function computeSizing(c: OptionContract, capital: number): Sizing {
-  const contracts = Math.max(0, Math.floor(capital / Math.max(c.cost_per_contract, 0.01)));
+  const contracts = Math.max(1, Math.floor(capital / Math.max(c.cost_per_contract, 0.01)));
   const actualCost = contracts * c.cost_per_contract;
-  const unused = Math.max(0, capital - actualCost);
+  const unused = capital - actualCost;
   return {
     contracts,
     actualCost,
@@ -61,7 +62,9 @@ function scenarioLabel(m: number, spot: number): string {
 }
 
 function fmtExpiry(iso: string): string {
-  return new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  const d = new Date(`${iso}T00:00:00`);
+  const year = d.getFullYear() !== new Date().getFullYear() ? "numeric" : undefined;
+  return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year });
 }
 
 const CAPITAL_KEY = "squeeze-finder:capital";
@@ -72,6 +75,7 @@ export function OptionsRecommendations({ symbol }: { symbol: string }) {
   const [error, setError] = useState<string | null>(null);
   const [capital, setCapital] = useState(1000);
   const [capitalInput, setCapitalInput] = useState("1000");
+  const [mode, setMode] = useState<OptionsMode | undefined>(); // undefined = let the server pick
 
   useEffect(() => {
     try {
@@ -103,14 +107,16 @@ export function OptionsRecommendations({ symbol }: { symbol: string }) {
     let cancelled = false;
     setLoading(true);
     setError(null);
-    fetchOptions(symbol, 8)
+    fetchOptions(symbol, 8, mode)
       .then((d) => !cancelled && setData(d))
       .catch((e) => !cancelled && setError((e as Error).message))
       .finally(() => !cancelled && setLoading(false));
     return () => {
       cancelled = true;
     };
-  }, [symbol]);
+  }, [symbol, mode]);
+
+  const shown = mode ?? data?.mode;
 
   return (
     <div className="rounded-md ring-border bg-[var(--surface)] overflow-hidden">
@@ -118,7 +124,7 @@ export function OptionsRecommendations({ symbol }: { symbol: string }) {
         <div className="flex items-center gap-2">
           <Zap className="w-3.5 h-3.5 text-[var(--accent)]" />
           <div className="text-[10px] mono uppercase tracking-wider text-[var(--muted)]">
-            options · squeeze-play recommendations
+            options · {shown === "squeeze" ? "squeeze calls" : "LEAP calls"}
           </div>
         </div>
         <div className="flex items-center gap-3">
@@ -145,6 +151,37 @@ export function OptionsRecommendations({ symbol }: { symbol: string }) {
         </div>
       </div>
 
+      {data && (
+        <div className="px-4 py-3 border-b border-[var(--border)] flex items-start justify-between gap-4 flex-wrap">
+          <p className="text-[11px] leading-relaxed text-[var(--muted)] max-w-2xl">
+            {shown === "squeeze" ? (
+              <>
+                <span className="text-white">Short-dated calls.</span>{" "}
+                {data.squeeze_setup
+                  ? "This stock has a squeeze setup (heavy short interest, shorts slow to cover), so a cheap call can pay off fast if shorts are forced to buy."
+                  : "No squeeze setup is flagged here, so these are lottery tickets."}{" "}
+                They expire within weeks and go to zero if the squeeze doesn't come.
+              </>
+            ) : (
+              <>
+                <span className="text-white">LEAPs: calls 1–2 years out, in the money.</span>{" "}
+                No squeeze setup here, so this is the slower, safer way to bet on the stock rising:
+                it moves almost like owning shares for a fraction of the cash, and loses little to
+                time decay over the months the trend needs.
+              </>
+            )}
+          </p>
+          <div className="switcher" role="tablist" aria-label="Option type">
+            {(["leaps", "squeeze"] as const).map((m) => (
+              <button key={m} role="tab" aria-selected={shown === m} onClick={() => setMode(m)}>
+                {m === "leaps" ? "LEAPs" : "squeeze"}
+                {(data.squeeze_setup ? "squeeze" : "leaps") === m ? " · suggested" : ""}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {loading && (
         <div className="h-48 flex items-center justify-center">
           <div className="text-[10px] mono text-[var(--muted)] animate-pulse">
@@ -166,7 +203,9 @@ export function OptionsRecommendations({ symbol }: { symbol: string }) {
             <div className="h-48 flex flex-col items-center justify-center gap-1 text-center">
               <div className="text-sm">no viable contracts</div>
               <div className="text-[10px] mono text-[var(--muted)]">
-                no calls passed filters (14–45 DTE, OI ≥ 50, spread ≤ 25%, Δ 0.10–0.60)
+                no calls passed filters ({data.filters.dte_min}–{data.filters.dte_max} DTE, OI ≥{" "}
+                {data.filters.min_open_interest}, spread ≤ {data.filters.max_spread_pct * 100}%, Δ{" "}
+                {data.filters.delta_min}–{data.filters.delta_max})
               </div>
             </div>
           )}
@@ -251,7 +290,7 @@ export function OptionsRecommendations({ symbol }: { symbol: string }) {
                           <td className="mono tabular-nums text-right">
                             {s.contracts}
                           </td>
-                          <td className="mono tabular-nums text-right">
+                          <td className={clsx("mono tabular-nums text-right", s.unused < 0 && "text-[var(--warning-fg)]")}>
                             {fmtMoney(s.actualCost)}
                           </td>
                           <td className="mono tabular-nums text-right">
@@ -291,9 +330,8 @@ export function OptionsRecommendations({ symbol }: { symbol: string }) {
                   <div>
                     <span className="text-white">@+25%/+50%/+100%</span> = profit if the stock is up
                     that much <em>at expiry</em>. If hit earlier, real value is typically higher
-                    due to remaining time value and IV expansion during squeezes. Max loss = premium
-                    paid = <span className="text-white">${capital.toLocaleString()}</span> (or less
-                    if cost &lt; capital). Greeks via Black-Scholes; prices are yfinance mid — verify
+                    due to remaining time value. Max loss = what you pay. Cost in amber = one
+                    contract is more than your ${capital.toLocaleString()} budget. Greeks via Black-Scholes; prices are yfinance mid — verify
                     at your broker before entry.
                   </div>
                 </div>
@@ -335,9 +373,8 @@ function RecommendationCards({
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-0 border-b border-[var(--border)]">
       {contracts.slice(0, 3).map((c, i) => {
-        const overBudget = c.cost_per_contract > capital;
-        // Over budget: show what one contract would do instead of "0 for $0".
-        const s = computeSizing(c, overBudget ? c.cost_per_contract : capital);
+        const s = computeSizing(c, capital);
+        const overBudget = s.unused < 0;
         const exp = fmtExpiry(c.expiry);
         return (
           <div
