@@ -258,7 +258,8 @@ export function fetchTicker(symbol: string): Promise<TickerResult> {
 }
 
 export function fetchNarrative(symbol: string): Promise<Narrative> {
-  return jsonFetch<Narrative>(`/api/ticker/${symbol.toUpperCase()}/narrative`);
+  // Bounded so a stalled request (e.g. a backend restart) shows the retry button instead of spinning forever.
+  return jsonFetch<Narrative>(`/api/ticker/${symbol.toUpperCase()}/narrative`, { signal: AbortSignal.timeout(90_000) });
 }
 
 export type Bar = {
