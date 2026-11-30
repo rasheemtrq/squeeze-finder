@@ -10,6 +10,7 @@ import { fetchSetup, isCrypto, SURGES, type SetupDay, type SetupState } from "@/
 import { fmtPrice, LISTS, type ListRow } from "./lists";
 import { Logo } from "@/components/Logo";
 import { lookKey, TVChart } from "./TVChart";
+import { TickerSearch } from "./TickerSearch";
 
 type Slot = { symbol: string; interval: string };
 type Grid = 1 | 2 | 4;
@@ -420,7 +421,6 @@ function Lists({
   onRemove: (s: string) => void;
 }) {
   const [loaded, setLoaded] = useState<Record<string, Loaded>>({});
-  const [add, setAdd] = useState("");
   const source = LISTS.find((l) => l.key === active) ?? LISTS[0];
   const data = loaded[source.key];
 
@@ -471,18 +471,12 @@ function Lists({
   return (
     <div className={clsx(CARD, "grow shrink-0 p-2")}>
       <h2 className="px-2 pt-2 pb-2 text-sm font-semibold">My list</h2>
-      <form
-        className="px-1 pb-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const s = add.trim().toUpperCase();
-          if (s && !mine.includes(s)) onRemove(s); // toggles it on
-          if (s) onPick(s);
-          setAdd("");
+      <TickerSearch
+        onSelect={(s) => {
+          if (!mine.includes(s)) onRemove(s); // toggles it on
+          onPick(s);
         }}
-      >
-        <input value={add} onChange={(e) => setAdd(e.target.value)} placeholder="Add ticker" aria-label="Add ticker to my list" className="field-pill w-full h-10 px-4 text-sm" />
-      </form>
+      />
       <ul>
         {mine.map((s, i) =>
           row(

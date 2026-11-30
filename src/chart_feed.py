@@ -31,7 +31,7 @@ import numpy as np
 from src.bot.alpaca import AlpacaClient
 from src.config import CRYPTO_UNIVERSE
 from src.crypto.universe import to_yf
-from src.data import _cache
+from src.data import _cache, liquid_universe
 from src.data.prices import DataUnavailable
 from src.score import signals
 
@@ -303,10 +303,18 @@ def search(query: str, limit: int = 30) -> list[dict]:
     if not q:
         return []
     assets = _assets()
-    hits = sorted((a for a in assets if a["symbol"].startswith(q)), key=lambda a: (len(a["symbol"]), a["symbol"]))
-    hits += [_crypto_asset(to_yf(p)) for p in CRYPTO_UNIVERSE if p.startswith(q)]
+    liquid = set(liquid_universe.build()["tickers"])  # S&P 500 + liquid names, so "NV" finds NVDA first
+    crypto = [_crypto_asset(to_yf(p)) for p in CRYPTO_UNIVERSE if p.startswith(q)]
+    liquid |= {a["symbol"] for a in crypto}
+    hits = sorted(
+        [a for a in assets if a["symbol"].startswith(q)] + crypto,
+        key=lambda a: (a["symbol"] != q, a["symbol"] not in liquid, len(a["symbol"]), a["symbol"]),
+    )
     if len(hits) < limit:
-        hits += [a for a in assets if q in a["name"].upper() and not a["symbol"].startswith(q)]
+        hits += sorted(
+            (a for a in assets if q in a["name"].upper() and not a["symbol"].startswith(q)),
+            key=lambda a: (a["symbol"] not in liquid, len(a["name"])),
+        )
     return hits[:limit]
 
 

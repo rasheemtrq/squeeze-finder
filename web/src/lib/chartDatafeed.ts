@@ -95,6 +95,10 @@ async function get<T>(path: string): Promise<T> {
   return r.json();
 }
 
+export type SymbolHit = { symbol: string; name: string; exchange: string };
+export const searchSymbols = (q: string) =>
+  get<{ results: SymbolHit[] }>(`search?q=${encodeURIComponent(q)}`).then((d) => d.results);
+
 /** "BTC-USD", also behind the score prefix */
 export const isCrypto = (symbol: string) => symbol.endsWith("-USD");
 
