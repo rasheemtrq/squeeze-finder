@@ -23,7 +23,7 @@ export default function CryptoPage() {
           href="/"
           className="shrink-0 text-[10px] mono text-[var(--muted)] hover:text-white transition-colors"
         >
-          ← squeeze scan
+          ← chart
         </a>
       </div>
 

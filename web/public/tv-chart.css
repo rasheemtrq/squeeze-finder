@@ -1,0 +1,21 @@
+/* Rounder chart chrome inside the Advanced Charts iframe (widget option custom_css_url).
+   The library's class names carry build hashes, hence the substring selectors. */
+
+/* toolbar buttons: hover and active states as pills, active in the accent tint */
+[class*="button-"]::before,
+[class*="item-"]::before {
+  border-radius: 999px !important;
+}
+[class*="isActive-"]::before {
+  background-color: rgba(55, 115, 245, 0.2) !important;
+}
+[class*="toggler-"] {
+  border-radius: 999px !important;
+}
+
+/* menus and dialogs: soft cards */
+[class*="menuWrap-"],
+[class*="menuBox-"],
+[class*="dialog-"] {
+  border-radius: 20px !important;
+}

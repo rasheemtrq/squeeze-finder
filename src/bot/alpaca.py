@@ -223,19 +223,24 @@ class AlpacaClient:
                 return out
             params["page_token"] = data["next_page_token"]
 
-    def stock_bars(self, symbol: str, timeframe: str, end: datetime, limit: int) -> list[dict]:
-        """The `limit` most recent split/dividend-adjusted bars up to `end`, oldest
-        first, as raw Alpaca rows (t, o, h, l, c, v). Intraday includes extended hours."""
-        sym = symbol.replace("-", ".")
-        params = {
-            "symbols": sym, "timeframe": timeframe, "start": "2016-01-01",
-            # free plan: SIP data only up to 15 minutes ago
-            "end": min(end, datetime.now(UTC) - timedelta(minutes=16)).isoformat(),
-            "adjustment": "all", "feed": "sip", "sort": "desc", "limit": min(limit, 10000),
-        }
+    def recent_bars(
+        self, symbol: str, timeframe: str, end: datetime, limit: int, feed: str = "sip"
+    ) -> list[dict]:
+        """The `limit` most recent bars up to `end`, oldest first, as raw Alpaca rows
+        (t, o, h, l, c, v). "BASE/USD" reads crypto (24/7, real time). Anything else is
+        a stock, split/dividend-adjusted, extended hours included: feed "sip" is the full
+        tape, 15 minutes delayed on the free plan; "iex" is one exchange, in real time."""
+        crypto = "/" in symbol
+        sym = symbol if crypto else symbol.replace("-", ".")
+        params = {"symbols": sym, "timeframe": timeframe, "start": "2016-01-01",
+                  "end": end.isoformat(), "sort": "desc", "limit": min(limit, 10000)}
+        if not crypto:
+            params |= {"adjustment": "all", "feed": feed}
+            if feed == "sip":
+                params["end"] = min(end, datetime.now(UTC) - timedelta(minutes=16)).isoformat()
         rows: list[dict] = []
         while len(rows) < limit:
-            data = self._data_get("/v2/stocks/bars", params)
+            data = self._data_get("/v1beta3/crypto/us/bars" if crypto else "/v2/stocks/bars", params)
             rows += (data.get("bars") or {}).get(sym, [])
             if not data.get("next_page_token"):
                 break

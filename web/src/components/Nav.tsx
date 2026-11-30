@@ -4,8 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const NAV = [
-  ["/", "Options"],
-  ["/chart", "Chart"],
+  ["/", "Chart"],
+  ["/options", "Options"],
   ["/0dte", "0DTE"],
   ["/swings", "Swings"],
   ["/squeeze", "Squeeze"],

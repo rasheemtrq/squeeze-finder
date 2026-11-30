@@ -531,8 +531,20 @@ def chart_setup(symbol: str, days: int = Query(1, ge=1, le=2772)) -> dict:
 # copied to data/charting_library on each host and reached through the web app's
 # /charting_library rewrite.
 _CHARTING_LIBRARY = DATA_DIR / "charting_library"
+
+
+class _CachedStatic(StaticFiles):
+    """The library's bundles have hashed names, so browsers (and Vercel's proxy) can keep them for good."""
+
+    async def get_response(self, path: str, scope):
+        response = await super().get_response(path, scope)
+        forever = path.startswith("bundles/")
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable" if forever else "public, max-age=3600"
+        return response
+
+
 if _CHARTING_LIBRARY.is_dir():
-    app.mount("/charting_library", StaticFiles(directory=_CHARTING_LIBRARY), name="charting_library")
+    app.mount("/charting_library", _CachedStatic(directory=_CHARTING_LIBRARY), name="charting_library")
 
 
 @app.get("/api/graph")

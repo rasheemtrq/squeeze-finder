@@ -13,7 +13,7 @@ export default function Brain() {
           </p>
         </div>
         <a href="/" className="shrink-0 text-[10px] mono text-[var(--muted)] hover:text-white transition-colors">
-          ← scan
+          ← chart
         </a>
       </div>
       <BrainView />

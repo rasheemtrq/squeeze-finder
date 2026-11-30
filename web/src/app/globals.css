@@ -344,4 +344,10 @@ textarea {
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   background: var(--surface-2);
+
+  /* pill variant for use inside a card, where the card already draws the edge */
+  &.field-pill {
+    border-color: transparent;
+    border-radius: 999px;
+  }
 }

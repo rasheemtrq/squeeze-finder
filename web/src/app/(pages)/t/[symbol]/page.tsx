@@ -55,7 +55,7 @@ async function TickerDetail({ symbol }: { symbol: string }) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <Link href="/" aria-label="Back to scan" className="text-[var(--muted)] hover:text-white">
+        <Link href="/" aria-label="Back to chart" className="text-[var(--muted)] hover:text-white">
           <ArrowLeft className="w-4 h-4" />
         </Link>
         <Logo ticker={data.ticker} size={36} />
@@ -71,7 +71,7 @@ async function TickerDetail({ symbol }: { symbol: string }) {
         <div className="ml-auto flex items-center gap-3">
           <span className="text-xs text-[var(--muted)]">Composite</span>
           <ScoreBadge score={data.score} />
-          <Link href={`/chart?symbol=${data.ticker}`} className="btn btn-sm btn-ghost">Open chart</Link>
+          <Link href={`/?symbol=${data.ticker}`} className="btn btn-sm btn-ghost">Open chart</Link>
           <LogIdeaDialog ticker={data} />
         </div>
       </div>
